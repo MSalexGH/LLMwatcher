@@ -1,0 +1,21 @@
+﻿# Nur lokal, nicht ins Repository (privat, Verlaeufe, erzeugte Ergebnisse)
+Chat-Backups/
+CHAT_BACKUP.md
+PROJEKTSTATUS.txt
+Ergebnisse/
+
+# Technisches, Geheimnisse, Build-Ausgaben
+node_modules/
+*.apk
+*.zip
+*.jks
+*.keystore
+*.iml
+*.tmp
+.env
+*.local.*
+app-src/build/
+app-src/.dart_tool/
+app-src/android/.gradle/
+app-src/android/.kotlin/
+app-src/android/local.properties
