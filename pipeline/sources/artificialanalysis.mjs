@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { fetchBuffer, pool } from '../lib/http.mjs';
 import { SECRET_AA_KEY } from '../lib/paths.mjs';
 
-const BASE = 'https://artificialanalysis.ai/api/v2/language/models/free';
+const BASE = process.env.LLMRADAR_AA_BASE || 'https://artificialanalysis.ai/api/v2/language/models/free';
 
 const AA_FIELDS = {
   artificial_analysis_intelligence_index: 'aa_ii',

@@ -1,4 +1,4 @@
-import { keysOf, paramsFromName, prettyOrg, slug } from './lib/names.mjs';
+import { keysOf, paramsFromName, prettyOrg, slug, prettyName, looksLikeSlug } from './lib/names.mjs';
 import { COMPOSITES, DESIGN_MAP, METRICS } from './lib/metrics.mjs';
 import { GB_PER_B, OVERHEAD_GB } from './lib/hardware.mjs';
 
@@ -51,7 +51,7 @@ export class Merger {
 
   create(obs) {
     const e = {
-      name: cleanDisplay(obs.name),
+      name: obs.src === 'epoch' && looksLikeSlug(obs.name) ? prettyName(obs.name) : cleanDisplay(obs.name),
       org: obs.org ?? null,
       release: null,
       releaseSrc: null,

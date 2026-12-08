@@ -9,6 +9,7 @@ const EFFORT = new Set(['low', 'medium', 'high', 'xhigh', 'max', 'minimal', 'non
 const NOISE = new Set([
   'latest', 'preview', 'exp', 'experimental', 'instruct', 'it', 'chat', 'fp8', 'fp4', 'bf16', 'int4', 'int8',
   'awq', 'gptq', 'gguf', 'free', 'batch', 'nitro', 'tee', 'online', 'beta', 'new', 'official', 'api', 'vllm',
+  'fallback', 'pre', 'release', 'together', 'fireworks',
 ]);
 const LOOSE_DROP = new Set(['thinking', 'think', 'reasoning', 'reasoner', 'non']);
 
@@ -26,12 +27,38 @@ export function tokenize(raw) {
   s = s.replace(/^[^:]{2,30}:\s+/, '');
   s = s.replace(/:[a-z0-9._-]+$/, '');
   s = s.replace(/\b20\d{2}-\d{2}-\d{2}\b/g, ' ').replace(/\b20\d{6}\b/g, ' ');
+  s = s.replace(/\bpro(xhigh|unknown|medium|high|low|max)\b/g, 'pro $1');
+  s = s.replace(/(^|\s)\d+k(?=\s|$)/g, ' ');
+  s = s.replace(/(\d)p(\d)/g, '$1-$2');
   s = s.replace(/(\d)\.(\d)/g, '$1-$2');
   s = s.replace(/[^a-z0-9]+/g, ' ');
   s = s.replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2');
   const raw2 = s.split(' ').filter(Boolean);
-  return raw2.filter((t) => !EFFORT.has(t) && !NOISE.has(t) && !/^2[4-6](0[1-9]|1[0-2])$/.test(t));
+  return raw2.filter((t) => !EFFORT.has(t) && !NOISE.has(t) && !/^2[4-6](0[1-9]|1[0-2])$/.test(t) && !/^2[4-6](0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(t));
 }
+
+/** Aus Kennungen wie "qwen3-4b-instruct-2507_none" einen lesbaren Anzeigenamen machen. */
+export function prettyName(raw) {
+  const t = String(raw)
+    .replace(/^.*\//, '')
+    .replace(/_/g, ' ')
+    .replace(/(^|\s)\d+k(?=\s|$)/gi, ' ')
+    .split(/[\s-]+/)
+    .filter((x) => x && !EFFORT.has(x.toLowerCase()) && !['fallback', 'pre', 'release'].includes(x.toLowerCase()) && !/^\d{6,8}$/.test(x));
+  return t
+    .map((x, i) => {
+      const l = x.toLowerCase();
+      if (['gpt', 'glm', 'oss', 'vl', 'ai'].includes(l)) return l.toUpperCase();
+      if (/^\d+(\.\d+)?[bm]$/i.test(x)) return x.toUpperCase();
+      if (/^a\d+(\.\d+)?b$/i.test(x)) return x.toUpperCase();
+      if (/^\d/.test(x)) return x;
+      return x[0].toUpperCase() + x.slice(1);
+    })
+    .join(' ')
+    .replace(/(\d) (\d)\b/g, '$1.$2');
+}
+
+export const looksLikeSlug = (n) => !/\s/.test(n) && /[-_]/.test(n);
 
 const SAFE_ORG_TOKENS = new Set(['anthropic', 'openai', 'google', 'amazon', 'microsoft', 'nvidia', 'meta', 'ibm', 'cohere', 'xai', 'baidu', 'tencent', 'xiaomi', 'bytedance', 'moonshot', 'alibaba', 'zhipu', 'deepmind']);
 
