@@ -1,6 +1,7 @@
 import { fetchJson } from '../lib/http.mjs';
 
-const BASE = 'https://datasets-server.huggingface.co/filter?dataset=lmarena-ai%2Fleaderboard-dataset&config=text&split=latest';
+// Standardansicht der Webseite ist die Wertung mit Stilkontrolle (config text_style_control); Rueckfall auf die ungefilterte Wertung.
+const base = (config) => `https://datasets-server.huggingface.co/filter?dataset=lmarena-ai%2Fleaderboard-dataset&config=${config}&split=latest`;
 
 // Kategorie im Datensatz -> Kennzahl in Radar. "overall" ist der Haupt-Elo.
 const CAT = {
@@ -15,7 +16,7 @@ const CAT = {
   german: 'arena_german',
 };
 
-async function categoryRows(category) {
+async function categoryRows(config, category) {
   const where = encodeURIComponent(`"category"='${category}'`);
   const rows = [];
   let offset = 0;
@@ -23,7 +24,7 @@ async function categoryRows(category) {
   let stale = false;
   let fetchedAt = null;
   while (offset < total) {
-    const r = await fetchJson(`${BASE}&where=${where}&offset=${offset}&length=100`, { retries: 4, minIntervalMs: 250 });
+    const r = await fetchJson(`${base(config)}&where=${where}&offset=${offset}&length=100`, { retries: 4, minIntervalMs: 250 });
     stale ||= r.stale;
     fetchedAt = r.fetchedAt;
     total = r.json.num_rows_total ?? 0;
@@ -41,7 +42,8 @@ export async function fetchLmArena() {
   let fetchedAt = null;
   let latest = '';
   for (const [category, metric] of Object.entries(CAT)) {
-    const r = await categoryRows(category);
+    let r = await categoryRows('text_style_control', category);
+    if (!r.rows.length) r = await categoryRows('text', category);
     stale ||= r.stale;
     fetchedAt = r.fetchedAt ?? fetchedAt;
     for (const row of r.rows) {
@@ -64,7 +66,7 @@ export async function fetchLmArena() {
       id: 'lmarena',
       name: 'LMArena (Text)',
       url: 'https://lmarena.ai/leaderboard',
-      kind: 'Menschliche Blindabstimmung (Elo)',
+      kind: 'Menschliche Blindabstimmung (Elo, mit Stilkontrolle wie die Webseite)',
       license: 'Öffentlicher Datensatz lmarena-ai/leaderboard-dataset (Hugging Face); Quelle nennen',
       status: stale ? 'stale' : 'ok',
       fetchedAt,
