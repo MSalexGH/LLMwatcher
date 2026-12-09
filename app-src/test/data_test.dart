@@ -57,6 +57,31 @@ void main() {
     expect(m.links.keys, ['ok']);
   });
 
+  test('Günstigster Anbieter: Text wird übernommen, falsche Typen werden ignoriert', () {
+    final d = RadarData.fromJson(minimal(models: [
+      {'id': 'a', 'name': 'A', 'price': {'in': 1, 'out': 2, 'provider': 'Beispiel AG'}},
+      {'id': 'b', 'name': 'B', 'price': {'in': 1, 'out': 2, 'provider': 7}},
+      {'id': 'c', 'name': 'C', 'price': {'in': 1, 'out': 2, 'provider': ''}},
+      {'id': 'd', 'name': 'D', 'price': {'in': 1, 'out': 2}},
+    ]));
+    expect(d.byId('a')!.price!.provider, 'Beispiel AG');
+    for (final id in ['b', 'c', 'd']) {
+      expect(d.byId(id)!.price, isNotNull);
+      expect(d.byId(id)!.price!.provider, isNull, reason: id);
+    }
+  });
+
+  test('Eingebaute Daten: Anbieter-Angaben stimmen mit der Rohdatei überein', () {
+    final raw = jsonDecode(assetText()) as Map<String, dynamic>;
+    final erwartet = <String, String>{
+      for (final x in (raw['models'] as List).cast<Map<String, dynamic>>())
+        if (x['price'] is Map && (x['price'] as Map)['provider'] is String && ((x['price'] as Map)['provider'] as String).isNotEmpty)
+          x['id'] as String: (x['price'] as Map)['provider'] as String,
+    };
+    final d = assetData();
+    final gelesen = <String, String>{for (final m in d.models) if (m.price?.provider != null) m.id: m.price!.provider!};
+    expect(gelesen, erwartet);
+  });
   test('Ungültige Dateien werden abgelehnt', () {
     expect(() => RadarData.fromJson('text'), throwsFormatException);
     expect(() => RadarData.fromJson(minimal(schema: 2)), throwsFormatException);

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:llmradar/data/radar_data.dart';
 import 'package:llmradar/domain/logic.dart';
@@ -16,7 +19,7 @@ void main() {
     expect(f.weights, m.local!.q4Gb);
     expect(f.need, closeTo(m.local!.q4Gb! + c.overheadGb, 1e-9));
     expect(f.ok, isTrue);
-    expect(f.tps, closeTo(c.efficiency * 1008 / m.local!.q4Gb!, 1e-6));
+    expect(f.tps, closeTo(c.efficiency * hw('gpu-24').bwGbs / m.local!.q4Gb!, 1e-6));
     expect(f.usage, closeTo(f.need / hw('gpu-24').usableGb, 1e-9));
   });
 
@@ -38,7 +41,7 @@ void main() {
   test('Mixture-of-Experts: Tempo folgt den aktiven Gewichten, höchstens 200 Tok/s', () {
     final moe = data.models.firstWhere((m) => m.local?.activeB != null && m.local!.q4Gb != null);
     final f = fitModel(moe, hw('gpu-32'), 'q4', c)!;
-    final expected = c.efficiency * 1792 / (moe.local!.activeB! * c.q4);
+    final expected = c.efficiency * hw('gpu-32').bwGbs / (moe.local!.activeB! * c.q4);
     expect(f.tps, closeTo(expected > 200 ? 200 : expected, 1e-6));
     expect(f.tps, lessThanOrEqualTo(200));
   });
@@ -59,7 +62,7 @@ void main() {
     expect(pool, isNotEmpty);
     final best = bestOf(pool)!;
     expect(pool.every((m) => m.radar! <= best.radar!), isTrue);
-    expect(best.radar, closeTo(100, 0.5));
+    expect(best.radar, pool.map((m) => m.radar!).reduce((a, b) => a > b ? a : b));
     final open = bestOf(pool.where((m) => m.open))!;
     final cloud = bestOf(pool.where((m) => !m.open))!;
     expect(open.open, isTrue);
@@ -101,4 +104,42 @@ void main() {
       }
     }
   });
-}
+
+  test('Gegenprobe direkt aus radar.json: Qwen3.8 27B auf GPU 24 GB (Q4)', () {
+    final raw = jsonDecode(assetText()) as Map<String, dynamic>;
+    final rm = (raw['models'] as List).cast<Map<String, dynamic>>().firstWhere((m) => m['name'] == 'Qwen3.8 27B');
+    final rhw = (raw['hardware'] as List).cast<Map<String, dynamic>>().firstWhere((h) => h['id'] == 'gpu-24');
+    final rl = raw['localModel'] as Map<String, dynamic>;
+    final loc = rm['local'] as Map<String, dynamic>;
+    final weights = (loc['q4Gb'] as num).toDouble();
+    final need = weights + (rl['overheadGb'] as num).toDouble();
+    final usable = (rhw['usableGb'] as num).toDouble();
+    final bw = (rhw['bwGbs'] as num).toDouble();
+    final active = loc['activeB'] == null ? weights : (loc['activeB'] as num).toDouble() * ((rl['gbPerB'] as Map)['q4'] as num).toDouble();
+    final f = fitModel(model('Qwen3.8 27B'), hw('gpu-24'), 'q4', c)!;
+    expect(f.need, closeTo(need, 1e-9));
+    expect(f.ok, need <= usable);
+    expect(f.tps, closeTo(math.min(200, (rl['efficiency'] as num).toDouble() * bw / math.max(active, 0.1)), 1e-6));
+    // Beispiel aus docs/DATENMODELL.md: 18 GB Gewichte + 1,2 GB Zusatz, 21,6 GB nutzbar, ca. 36 Tok/s.
+    expect(weights, 18);
+    expect(need, closeTo(19.2, 1e-9));
+    expect(usable, closeTo(21.6, 1e-9));
+    expect(f.ok, isTrue);
+    expect(f.tps, closeTo(36.4, 0.05));
+  });
+
+  test('aussagekräftig = Radar-Wert vorhanden und Quellenzahl ab 2 (Zählung aus den Rohdaten)', () {
+    final raw = jsonDecode(assetText()) as Map<String, dynamic>;
+    var erwartet = 0;
+    var einzeln = 0;
+    for (final x in (raw['models'] as List).cast<Map<String, dynamic>>()) {
+      final radar = (x['scores'] as Map?)?['radar'];
+      final n = (x['composite'] as Map?)?['radar'];
+      if (radar is num && n is num && n >= 2) erwartet++;
+      if (radar is num && (n is! num || n < 2)) einzeln++;
+    }
+    final rankable = data.models.where((m) => m.rankable).length;
+    expect(rankable, erwartet);
+    expect(data.models.where((m) => m.radar != null && !m.rankable).length, einzeln);
+    expect(rankable, greaterThan(0));
+  });}

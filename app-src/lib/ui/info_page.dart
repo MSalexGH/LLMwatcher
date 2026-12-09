@@ -174,6 +174,7 @@ class SourcesPage extends StatelessWidget {
               'Jedes Portal misst auf einer eigenen Skala (Elo, Prozent, Index). Radar rechnet die Werte linear auf die Skala des ${data.metric(data.reference).label} um '
               '(gleicher Mittelwert und gleiche Streuung auf den gemeinsamen Modellen, mindestens 12) und mittelt die verfügbaren Teilwerte aus Intelligence Index, LMArena-Elo und Epoch ECI, '
               'je Quelle und dann über die Quellen. Hat ein Modell weniger als zwei Quellen, kommen GPQA, SimpleBench und SciCode (Epoch AI) dazu. '
+              'Als aussagekräftig (ohne „≈“) gilt ein Wert ab zwei Quellen; Epoch AI zählt doppelt, wenn mindestens zwei ihrer Kennzahlen vorliegen. '
               'Danach wird auf 0 bis 100 skaliert: 100 = bestes bewertetes Modell, 0 = unteres Ende${nz == null ? '' : ' (${zahl(nz.lo, 1)} bis ${zahl(nz.hi, 1)} auf der Referenzskala)'}. '
               '„Radar-Coding“ nutzt LMArena Coding, SWE-bench Verified, Terminal-Bench und DeepSWE. Bei mehreren Varianten (z. B. Denkaufwand „High“ und „Max“) zählt der beste gemeldete Wert. '
               'Da die Skala bei jeder Aktualisierung neu auf das beste Modell bezogen wird, sind Werte nur innerhalb eines Datenstands vergleichbar.',

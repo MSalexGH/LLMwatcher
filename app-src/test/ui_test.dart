@@ -70,6 +70,29 @@ void main() {
     expect(find.text('Modelle'), findsWidgets);
   });
 
+  testWidgets('Modell-Detail: „Günstigster Anbieter“ nur, wenn die Daten ihn nennen', (t) async {
+    handyFenster(t); await ladeSchriften(t);
+    final st = await zustand(t);
+    await t.pumpWidget(baueApp(st));
+    await t.pumpAndSettle();
+    await reiter(t, 'Modelle');
+    final modelle = st.data.models.where((m) => m.radar != null).toList();
+    for (final m in [modelle.where((x) => x.price?.provider != null).firstOrNull, modelle.where((x) => x.price != null && x.price!.provider == null).firstOrNull]) {
+      if (m == null) continue;
+      await t.enterText(find.byType(TextField).first, m.name);
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byType(Card), matching: find.text(m.name)).first);
+      await t.pumpAndSettle();
+      expect(find.text('Auf einen Blick'), findsOneWidget);
+      final mitAnbieter = m.price!.provider != null;
+      expect(find.text('GÜNSTIGSTER ANBIETER'), mitAnbieter ? findsOneWidget : findsNothing, reason: m.name);
+      if (mitAnbieter) expect(find.text(m.price!.provider!), findsWidgets);
+      expect(t.takeException(), isNull);
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+    }
+  });
+
   testWidgets('Suche ohne Treffer zeigt eine verständliche Meldung', (t) async {
     handyFenster(t); await ladeSchriften(t);
     await t.pumpWidget(baueApp(await zustand(t)));
