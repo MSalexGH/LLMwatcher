@@ -1,0 +1,55 @@
+name: Daten aktualisieren
+
+# Täglich frische Daten aus allen Quellen holen, prüfen und auf dem Zweig "daten" ablegen.
+# Die App lädt watcher.json von dort (privates Repository, mit dem Zugang aus "App-Updates").
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daten
+  cancel-in-progress: false
+
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LLMWATCHER_STATE: ${{ runner.temp }}/llmwatcher-state
+      AA_API_KEY: ${{ secrets.AA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Vorherigen Stand holen
+        run: |
+          git fetch --depth=1 origin daten || true
+          git show origin/daten:watcher.json > "$RUNNER_TEMP/vorher.json" || rm -f "$RUNNER_TEMP/vorher.json"
+
+      - name: Daten sammeln
+        run: node pipeline/build.mjs
+
+      - name: Daten prüfen
+        run: node pipeline/pruefen.mjs --vorher "$RUNNER_TEMP/vorher.json"
+
+      - name: Tests
+        run: node --test "pipeline/test/*.test.mjs"
+
+      - name: Auf dem Zweig "daten" veröffentlichen
+        run: |
+          d="$(mktemp -d)"
+          cp web/data/watcher.json "$d/watcher.json"
+          cd "$d"
+          git init -q -b daten
+          git config user.name "LLMwatcher Daten"
+          git config user.email "MSalexGH@users.noreply.github.com"
+          git add watcher.json
+          git commit -q -m "Daten $(date -u +%F)"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push -q --force origin daten
