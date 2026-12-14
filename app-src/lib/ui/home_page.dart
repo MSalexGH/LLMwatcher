@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import '../domain/format.dart';
 import '../domain/logic.dart';
 import 'app_state.dart';
@@ -11,7 +11,7 @@ import 'navigation.dart';
 import 'style.dart';
 import 'widgets.dart';
 
-const _rankMetrics = ['radar', 'radar_coding', 'aa_ii', 'arena_text', 'eci', 'gpqa', 'hle', 'swe_verified'];
+const _rankMetrics = ['watcher', 'watcher_coding', 'aa_ii', 'arena_text', 'eci', 'gpqa', 'hle', 'swe_verified'];
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -22,7 +22,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   String filter = 'all';
-  String metric = 'radar';
+  String metric = 'watcher';
 
   @override
   Widget build(BuildContext context) {
@@ -35,8 +35,8 @@ class _HomePageState extends State<HomePage> {
     final bestOpen = d.bestOpen;
     final bestLocal = d.bestLocal;
     final bestCloud = d.bestCloud;
-    final gap = bestCloud != null && bestOpen != null ? bestCloud.radar! - bestOpen.radar! : null;
-    final gapLocal = bestCloud != null && bestLocal != null ? bestCloud.radar! - bestLocal.radar! : null;
+    final gap = bestCloud != null && bestOpen != null ? bestCloud.watcher! - bestOpen.watcher! : null;
+    final gapLocal = bestCloud != null && bestLocal != null ? bestCloud.watcher! - bestLocal.watcher! : null;
     final fitLocal = bestLocal == null ? null : st.fit(bestLocal);
 
     final kpis = [
@@ -45,7 +45,7 @@ class _HomePageState extends State<HomePage> {
         color: s.cloud,
         title: bestAll?.name ?? '–',
         sub: bestAll == null ? null : '${bestAll.org} · ${bestAll.open ? 'offen' : 'Cloud'}',
-        number: bestAll == null ? null : zahl(bestAll.radar, 1),
+        number: bestAll == null ? null : zahl(bestAll.watcher, 1),
         onTap: bestAll == null ? null : () => openModel(context, bestAll.id),
       ),
       KpiCard(
@@ -53,7 +53,7 @@ class _HomePageState extends State<HomePage> {
         color: s.open,
         title: bestOpen?.name ?? '–',
         sub: bestOpen == null ? null : '${bestOpen.org} · ${zahl(gap, 0)} Punkte hinter der Cloud-Spitze',
-        number: bestOpen == null ? null : zahl(bestOpen.radar, 1),
+        number: bestOpen == null ? null : zahl(bestOpen.watcher, 1),
         onTap: bestOpen == null ? null : () => openModel(context, bestOpen.id),
       ),
       KpiCard(
@@ -61,13 +61,13 @@ class _HomePageState extends State<HomePage> {
         color: s.accent,
         title: bestLocal?.name ?? 'Keines gefunden',
         sub: bestLocal == null ? 'Mit dieser Hardware passt kein bewertetes Modell.' : '${st.quant.toUpperCase()}, ca. ${zahl(fitLocal?.tps, 0)} Tok/s · ${zahl(gapLocal, 0)} Punkte hinter der Spitze',
-        number: bestLocal == null ? null : zahl(bestLocal.radar, 1),
+        number: bestLocal == null ? null : zahl(bestLocal.watcher, 1),
         onTap: bestLocal == null ? null : () => openModel(context, bestLocal.id),
       ),
       KpiCard(
         label: 'Abstand offen zu Cloud',
         color: s.warn,
-        title: 'Radar-Punkte',
+        title: 'Index-Punkte',
         sub: 'Bestes offenes Modell gegen die Cloud-Spitze (Skala 0 bis 100)',
         number: gap == null ? null : '−${zahl(gap, 0)}',
       ),
@@ -111,7 +111,7 @@ class _HomePageState extends State<HomePage> {
       'local' => m.open && st.fits(m),
       _ => true,
     };
-    final list = [for (final m in st.data.models) if (m.scores[metric] != null && keep(m) && (metric != 'radar' || m.rankable)) m]
+    final list = [for (final m in st.data.models) if (m.scores[metric] != null && keep(m) && (metric != 'watcher' || m.rankable)) m]
       ..sort((a, b) => b.scores[metric]!.compareTo(a.scores[metric]!));
     final top = list.take(15).toList();
     final values = [for (final m in top) m.scores[metric]!];
@@ -125,7 +125,7 @@ class _HomePageState extends State<HomePage> {
         lo = ((mn - (mx - mn) * 0.6 - 10) / 10).floorToDouble() * 10;
         hi = (mx / 10).ceilToDouble() * 10;
       } else {
-        hi = metric == 'radar' || metric == 'radar_coding' || def.unit == '%' ? 100 : (mx / 10).ceilToDouble() * 10;
+        hi = metric == 'watcher' || metric == 'watcher_coding' || def.unit == '%' ? 100 : (mx / 10).ceilToDouble() * 10;
       }
     }
     return SectionCard(
@@ -186,7 +186,7 @@ class _HomePageState extends State<HomePage> {
   Widget _priceChart(BuildContext context, AppState st) {
     final s = RStyle.of(context);
     final priced = [for (final m in st.derived.pool) if ((m.price?.blended ?? 0) > 0) m];
-    final top = ([...priced]..sort((a, b) => b.radar!.compareTo(a.radar!))).take(6).map((m) => m.id).toSet();
+    final top = ([...priced]..sort((a, b) => b.watcher!.compareTo(a.watcher!))).take(6).map((m) => m.id).toSet();
     return SectionCard(
       title: 'Intelligenz gegen Preis',
       subtitle: 'Oben links ist ideal: klug und günstig. Die gestrichelte Linie verbindet die jeweils besten Angebote. Punkt antippen öffnet das Modell.',
@@ -196,10 +196,10 @@ class _HomePageState extends State<HomePage> {
           ScatterChart(
             points: [
               for (final m in priced)
-                ScatterPoint(id: m.id, x: m.price!.blended, y: m.radar!, color: s.typeColor(m.open), label: m.name, showLabel: top.contains(m.id), radius: 5 + math.min(3, ((m.context ?? 0) / 1e6) * 3)),
+                ScatterPoint(id: m.id, x: m.price!.blended, y: m.watcher!, color: s.typeColor(m.open), label: m.name, showLabel: top.contains(m.id), radius: 5 + math.min(3, ((m.context ?? 0) / 1e6) * 3)),
             ],
             xLabel: 'Preis je 1 Mio. Token (USD, gemischt 3:1, logarithmisch) – links ist günstiger',
-            yLabel: 'Radar-Index',
+            yLabel: 'Watcher-Index',
             onTap: (id) => openModel(context, id),
             semanticsLabel: 'Intelligenz gegen Preis',
           ),
@@ -243,7 +243,7 @@ class _HomePageState extends State<HomePage> {
     final cloud = d.bestCloud;
     return SectionCard(
       title: 'Was bringt welche Hardware?',
-      subtitle: 'Bestes offenes Modell, das bei ${st.quant.toUpperCase()}-Quantisierung vollständig in den Speicher passt. Zur Orientierung: die Cloud-Spitze erreicht ${zahl(cloud?.radar, 1)}.',
+      subtitle: 'Bestes offenes Modell, das bei ${st.quant.toUpperCase()}-Quantisierung vollständig in den Speicher passt. Zur Orientierung: die Cloud-Spitze erreicht ${zahl(cloud?.watcher, 1)}.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -254,7 +254,7 @@ class _HomePageState extends State<HomePage> {
                   id: m?.id,
                   label: h.shortName,
                   sub: m == null ? 'kein bewertetes Modell passt' : '${m.name} (${zahl(st.fit(m, h)?.need, 0)} GB, ca. ${zahl(st.fit(m, h)?.tps, 0)} Tok/s)',
-                  value: m == null ? 0 : math.max(m.radar!, 0.01),
+                  value: m == null ? 0 : math.max(m.watcher!, 0.01),
                   color: s.accent,
                 ),
             ],
@@ -275,7 +275,7 @@ class _HomePageState extends State<HomePage> {
     final s = RStyle.of(context);
     final list = st.derived.newest.take(8).toList();
     return SectionCard(
-      title: 'Neu im Radar',
+      title: 'Neu hinzugekommen',
       subtitle: 'Zuletzt veröffentlichte Modelle',
       child: Column(
         children: [
@@ -300,7 +300,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(width: 8),
                     TypeBadge(open: m.open),
                     const SizedBox(width: 10),
-                    Text(radarText(m, zahl), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(watcherText(m, zahl), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   ],
                 ),
               ),

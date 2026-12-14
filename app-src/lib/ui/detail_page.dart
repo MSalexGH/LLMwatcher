@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import '../data/settings.dart';
 import '../domain/format.dart';
 import 'app_state.dart';
@@ -11,10 +11,14 @@ import 'style.dart';
 import 'widgets.dart';
 
 const _groups = [
-  ('composite', 'Radar (berechnet)'),
+  ('composite', 'LLMwatcher (berechnet)'),
   ('index', 'Artificial Analysis'),
   ('arena', 'LMArena (Text)'),
+  ('arena2', 'LMArena (weitere Arenen)'),
+  ('vals', 'Vals Index'),
   ('bench', 'Epoch AI & Benchmarks'),
+  ('rebench', 'SWE-rebench'),
+  ('eqbench', 'EQ-Bench 4'),
   ('design', 'Design Arena'),
 ];
 
@@ -35,12 +39,12 @@ class DetailPage extends StatelessWidget {
     final st = AppScope.of(context);
     final m = st.data.byId(modelId);
     if (m == null) {
-      return Scaffold(appBar: radarAppBar(context, title: 'Modell'), body: const Center(child: Text('Modell nicht gefunden.')));
+      return Scaffold(appBar: watcherAppBar(context, title: 'Modell'), body: const Center(child: Text('Modell nicht gefunden.')));
     }
     final s = RStyle.of(context);
     final data = st.data;
     return Scaffold(
-      appBar: radarAppBar(context, title: m.name),
+      appBar: watcherAppBar(context, title: m.name),
       body: ListView(
         padding: bottomInset(context, left: 16, right: 16, top: 4, bottom: 24),
         children: [
@@ -54,7 +58,7 @@ class DetailPage extends StatelessWidget {
             if (m.caps['reasoning'] == true) const SmallBadge('Denkmodus'),
             if (m.caps['tools'] == true) const SmallBadge('Werkzeuge'),
             if (m.caps['vision'] == true) const SmallBadge('Bilder'),
-            if (m.radar != null && m.radarN < 2) SmallBadge('Radar nur aus 1 Quelle', color: s.warn),
+            if (m.watcher != null && m.watcherN < 2) SmallBadge('Watcher nur aus 1 Quelle', color: s.warn),
           ]),
           const SizedBox(height: 12),
           Align(
@@ -76,11 +80,11 @@ class DetailPage extends StatelessWidget {
 
   Widget _facts(BuildContext context, AppState st, ModelEntry m) {
     final data = st.data;
-    final radarModels = data.models.where((x) => x.radar != null).toList();
-    final rank = m.radar == null ? null : radarModels.where((x) => x.radar! > m.radar!).length + 1;
+    final watcherModels = data.models.where((x) => x.watcher != null).toList();
+    final rank = m.watcher == null ? null : watcherModels.where((x) => x.watcher! > m.watcher!).length + 1;
     final items = <(String, String)>[
-      if (m.radar != null) ('Radar-Index', '${zahl(m.radar, 1)} (Rang $rank von ${radarModels.length})'),
-      if (m.coding != null) ('Radar-Coding', zahl(m.coding, 1)),
+      if (m.watcher != null) ('Watcher-Index', '${zahl(m.watcher, 1)} (Rang $rank von ${watcherModels.length})'),
+      if (m.coding != null) ('Watcher-Coding', zahl(m.coding, 1)),
       if (m.price != null) ('Preis (3:1)', '${usd(m.price!.blended)} / 1 Mio.'),
       if (m.price != null) ('Eingabe / Ausgabe', '${usd(m.price!.input)} / ${usd(m.price!.output)}'),
       if (m.price?.provider != null) ('Günstigster Anbieter', m.price!.provider!),
@@ -147,9 +151,9 @@ class DetailPage extends StatelessWidget {
       }
     }
     if (children.isEmpty) children.add(const Text('Keine Messwerte vorhanden.'));
-    final nz = data.normalization['radar'];
-    if (m.radar != null && nz != null) {
-      final primary = ['aa_ii', 'arena_text', 'eci'];
+    final nz = data.normalization['watcher'];
+    if (m.watcher != null && nz != null) {
+      final primary = ['aa_ii', 'arena_text', 'eci', 'vals_index'];
       final haveMain = primary.where((c) => m.scores[c] != null).length;
       final used = haveMain >= 2 ? primary : [...primary, 'gpqa', 'simplebench', 'scicode'];
       final parts = [
@@ -159,7 +163,7 @@ class DetailPage extends StatelessWidget {
       children.add(Padding(
         padding: const EdgeInsets.only(top: 14),
         child: Text(
-          'Radar-Index: Teilwerte auf die ${data.metric(data.reference).short}-Skala umgerechnet (${parts.join(' · ')}), gemittelt und auf 0 bis 100 skaliert (0 = ${zahl(nz.lo, 1)}, 100 = ${zahl(nz.hi, 1)} auf dieser Skala).',
+          'Watcher-Index: Teilwerte auf die ${data.metric(data.reference).short}-Skala umgerechnet (${parts.join(' · ')}), gemittelt und auf 0 bis 100 skaliert (0 = ${zahl(nz.lo, 1)}, 100 = ${zahl(nz.hi, 1)} auf dieser Skala).',
           style: TextStyle(fontSize: 12.5, color: s.muted, height: 1.4),
         ),
       ));
@@ -254,7 +258,7 @@ class DetailPage extends StatelessWidget {
     );
   }
 
-  Widget _sources(BuildContext context, RadarData data, ModelEntry m) {
+  Widget _sources(BuildContext context, WatcherData data, ModelEntry m) {
     final links = <(String, String)>[
       if (m.links['openrouter'] != null) ('OpenRouter', m.links['openrouter']!),
       if (m.links['hf'] != null) ('Hugging Face', m.links['hf']!),

@@ -1,4 +1,4 @@
-package at.alex.llmradar
+package at.alex.llmwatcher
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -55,8 +55,8 @@ import kotlin.concurrent.withLock
 
 /** Aktualisierung aus dem privaten GitHub-Repository. Zugang und akzeptierte Release-Daten stammen nie aus Adressen, die Dart liefert. */
 class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Closeable {
-    private val channel = MethodChannel(messenger, "at.alex.llmradar/updates")
-    private val events = EventChannel(messenger, "at.alex.llmradar/updates_progress")
+    private val channel = MethodChannel(messenger, "at.alex.llmwatcher/updates")
+    private val events = EventChannel(messenger, "at.alex.llmwatcher/updates_progress")
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val watchdog = Executors.newSingleThreadScheduledExecutor()
@@ -178,7 +178,7 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
                 cleanFiles()
                 fileOwner = this
             }
-            if (operation != null && operation.kind in setOf("check", "download", "install")) {
+            if (operation != null && operation.kind in setOf("check", "download", "install", "data")) {
                 operation.timer = watchdog.schedule({
                     val connection = synchronized(lock) {
                         if (active !== operation || operation.cancelled.get() || closed) null
@@ -199,6 +199,7 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
                     Completion(null)
                 }
                 "check" -> Completion(check(call, operation!!))
+                "data" -> Completion(fetchData(operation!!))
                 "download" -> Completion(download(call, operation!!))
                 "install" -> install(operation!!)
                 else -> throw Failure("update_args", "Unbekannter Aktualisierungsauftrag.")
@@ -515,7 +516,7 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
         val match = selectedTag!!
         val version = match.groupValues[1]
         val assets = release.getJSONArray("assets")
-        val assetPattern = Regex("^LLMRadar-${Regex.escape(version)}-android-arm64\\.apk$")
+        val assetPattern = Regex("^LLMwatcher-${Regex.escape(version)}-android-arm64\\.apk$")
         val matching = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
             .filter { assetPattern.matches(it.opt("name") as? String ?: "") }
         if (matching.size != 1) {
@@ -596,7 +597,7 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
         ) throw Failure("update_url", "Eine unsichere Aktualisierungsadresse wurde abgewiesen.")
     }
 
-    private fun response(operation: Operation, start: URI, token: String, binary: Boolean): HttpsURLConnection {
+    private fun response(operation: Operation, start: URI, token: String, binary: Boolean, accept: String? = null): HttpsURLConnection {
         var uri = start
         var redirects = 0
         while (true) {
@@ -611,10 +612,10 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
             connection.connectTimeout = 15_000
             connection.readTimeout = 20_000
             connection.requestMethod = "GET"
-            connection.setRequestProperty("Accept", if (binary) "application/octet-stream" else "application/vnd.github+json")
+            connection.setRequestProperty("Accept", accept ?: if (binary) "application/octet-stream" else "application/vnd.github+json")
             connection.setRequestProperty("Accept-Encoding", "identity")
             connection.setRequestProperty("Cache-Control", "no-store")
-            connection.setRequestProperty("User-Agent", "LLMRadar-Android-Updater")
+            connection.setRequestProperty("User-Agent", "LLMwatcher-Android-Updater")
             if (uri.host == API_HOST) {
                 connection.setRequestProperty("Authorization", "Bearer $token")
                 connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
@@ -652,8 +653,8 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
         }
     }
 
-    private fun fetchBytes(operation: Operation, uri: URI, token: String, limit: Int, binary: Boolean): ByteArray {
-        val connection = response(operation, uri, token, binary)
+    private fun fetchBytes(operation: Operation, uri: URI, token: String, limit: Int, binary: Boolean, accept: String? = null): ByteArray {
+        val connection = response(operation, uri, token, binary, accept)
         try {
             if (connection.contentLengthLong > limit) throw Failure("update_size", "Die Aktualisierungsantwort ist zu groß.")
             return connection.inputStream.use { input ->
@@ -688,6 +689,14 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
         Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes, 0, MAX_NOTES_BYTES), characters, false)
         characters.flip()
         return characters.toString()
+    }
+
+    // Tagesaktuelle Daten (watcher.json) aus dem privaten Daten-Zweig; nutzt denselben gespeicherten Zugang wie die App-Updates.
+    private fun fetchData(operation: Operation): String {
+        val token = readToken()
+            ?: throw Failure("update_not_connected", "Bitte zuerst einen GitHub-Token auf diesem Gerät eingeben.")
+        val bytes = fetchBytes(operation, URI(DATA_URL), token, MAX_DATA_BYTES, binary = false, accept = "application/vnd.github.raw+json")
+        return decodeUtf8(bytes)
     }
 
     private fun download(call: MethodCall, operation: Operation): Map<String, Boolean> {
@@ -929,14 +938,16 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
     }
 
     private companion object {
-        const val PACKAGE_NAME = "at.alex.llmradar"
+        const val PACKAGE_NAME = "at.alex.llmwatcher"
         const val API_HOST = "api.github.com"
         const val API_ORIGIN = "https://api.github.com"
-        const val ASSETS_PATH = "/repos/MSalexGH/LLMRadar/releases/assets/"
-        const val RELEASES_API = "$API_ORIGIN/repos/MSalexGH/LLMRadar/releases?per_page=100"
-        const val WEB_RELEASES = "https://github.com/MSalexGH/LLMRadar/releases/tag/"
+        const val ASSETS_PATH = "/repos/MSalexGH/LLMwatcher/releases/assets/"
+        const val RELEASES_API = "$API_ORIGIN/repos/MSalexGH/LLMwatcher/releases?per_page=100"
+        const val WEB_RELEASES = "https://github.com/MSalexGH/LLMwatcher/releases/tag/"
         const val MAX_APK_BYTES = 100L * 1024 * 1024
         const val MAX_JSON_BYTES = 2 * 1024 * 1024
+        const val MAX_DATA_BYTES = 8 * 1024 * 1024
+        const val DATA_URL = "$API_ORIGIN/repos/MSalexGH/LLMwatcher/contents/watcher.json?ref=daten"
         const val MAX_SUMS_BYTES = 64 * 1024
         const val MAX_NOTES_BYTES = 32 * 1024
         const val MAX_DURATION_MS = 10L * 60 * 1000
@@ -945,7 +956,7 @@ class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Clo
         val TAG = Regex("^v(\\d+\\.\\d+\\.\\d+)-build(\\d+)$")
         val DIGEST = Regex("^sha256:([0-9a-fA-F]{64})$")
         val SUM_LINE = Regex("^([0-9a-fA-F]{64})[ \\t]+\\*?([^\\r\\n]+)$")
-        val METHODS = setOf("status", "configure", "disconnect", "check", "download", "cancel", "install")
+        val METHODS = setOf("status", "configure", "disconnect", "check", "download", "cancel", "install", "data")
         val ALLOWED_HOSTS = setOf(API_HOST, "release-assets.githubusercontent.com", "objects.githubusercontent.com")
         val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
         val SKIPPED: Map<String, Any?> = mapOf("checked" to false, "release" to null)

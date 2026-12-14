@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 // Eigener Zwischenspeicher, damit Testdaten nie in den echten Cache gelangen.
-process.env.LLMRADAR_STATE = path.join(os.tmpdir(), `llmradar-test-${process.pid}`);
+process.env.LLMWATCHER_STATE = path.join(os.tmpdir(), `llmwatcher-test-${process.pid}`);
 
 /**
  * Der Artificial-Analysis-Abruf lässt sich ohne eigenen Schlüssel nicht live prüfen.
@@ -45,7 +45,7 @@ test('Artificial Analysis: Seiten, Indizes, Preise und Tempo werden gelesen', as
     res.end(JSON.stringify(page(n)));
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  process.env.LLMRADAR_AA_BASE = `http://127.0.0.1:${server.address().port}/api/v2/language/models/free`;
+  process.env.LLMWATCHER_AA_BASE = `http://127.0.0.1:${server.address().port}/api/v2/language/models/free`;
   process.env.AA_API_KEY = 'test-key';
   try {
     const { fetchArtificialAnalysis } = await import(`../sources/artificialanalysis.mjs?t=${Date.now()}`);
@@ -64,7 +64,7 @@ test('Artificial Analysis: Seiten, Indizes, Preise und Tempo werden gelesen', as
     assert.match(r.meta.note, /5\.0/);
   } finally {
     delete process.env.AA_API_KEY;
-    delete process.env.LLMRADAR_AA_BASE;
+    delete process.env.LLMWATCHER_AA_BASE;
     server.close();
   }
 });
@@ -72,7 +72,7 @@ test('Artificial Analysis: Seiten, Indizes, Preise und Tempo werden gelesen', as
 test('Artificial Analysis: ohne Schlüssel wird die Quelle ehrlich übersprungen', async () => {
   const keep = process.env.AA_API_KEY;
   delete process.env.AA_API_KEY;
-  process.env.LLMRADAR_STATE = process.env.TEMP || '.';
+  process.env.LLMWATCHER_STATE = process.env.TEMP || '.';
   try {
     const { fetchArtificialAnalysis, loadAaKey } = await import(`../sources/artificialanalysis.mjs?t=${Date.now()}b`);
     if (loadAaKey()) return; // auf diesem Rechner ist ein echter Schlüssel hinterlegt

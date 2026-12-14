@@ -1,7 +1,7 @@
-name: llmradar
-description: "LLM Radar: KI-Modelle im Vergleich, Cloud und lokal. Daten aus mehreren Vergleichsportalen."
+name: llmwatcher
+description: "LLMwatcher: KI-Modelle im Vergleich, Cloud und lokal. Daten aus mehreren Vergleichsportalen."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.4
@@ -25,4 +25,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/radar.json
+    - assets/watcher.json

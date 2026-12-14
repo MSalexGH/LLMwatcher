@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CACHE_DIR } from './paths.mjs';
 
-const UA = 'LLMRadar/0.1 (private, non-commercial aggregation of public leaderboards)';
+const UA = 'LLMwatcher/0.1 (private, non-commercial aggregation of public leaderboards)';
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +19,7 @@ function cachePaths(url, key) {
  */
 export async function fetchBuffer(url, { headers = {}, retries = 3, timeoutMs = 60000, key, minIntervalMs = 0, maxAgeMin } = {}) {
   const c = cachePaths(url, key);
-  const maxAge = maxAgeMin ?? Number(process.env.LLMRADAR_MAX_AGE_MIN || 0);
+  const maxAge = maxAgeMin ?? Number(process.env.LLMWATCHER_MAX_AGE_MIN || 0);
   if (maxAge > 0 && fs.existsSync(c.body) && fs.existsSync(c.meta)) {
     const meta = JSON.parse(fs.readFileSync(c.meta, 'utf8'));
     if (Date.now() - Date.parse(meta.fetchedAt) < maxAge * 60000) {

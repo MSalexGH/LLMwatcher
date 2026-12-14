@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import '../data/repository.dart';
 import '../data/settings.dart';
 import '../domain/logic.dart';
@@ -12,10 +12,10 @@ class AppState extends ChangeNotifier {
     settings.addListener(_changed);
   }
 
-  final RadarRepository repo;
+  final WatcherRepository repo;
   final Settings settings;
 
-  RadarData get data => repo.data;
+  WatcherData get data => repo.data;
 
   void _changed() {
     _derived = null;
@@ -63,9 +63,9 @@ class Derived {
     hardwareBest = [
       for (final h in sorted) (h, bestOf(pool.where((m) => m.open && s.fits(m, h)))),
     ];
-    newest = [for (final m in models) if (m.release != null && m.radar != null) m]..sort((a, b) => b.release!.compareTo(a.release!));
+    newest = [for (final m in models) if (m.release != null && m.watcher != null) m]..sort((a, b) => b.release!.compareTo(a.release!));
     orgs = ({for (final m in models) m.org}.toList()..sort());
-    axes = RadarAxes(models);
+    axes = SpiderAxes(models);
   }
 
   late final List<ModelEntry> pool;
@@ -79,7 +79,7 @@ class Derived {
   late final List<(Hardware, ModelEntry?)> hardwareBest;
   late final List<ModelEntry> newest;
   late final List<String> orgs;
-  late final RadarAxes axes;
+  late final SpiderAxes axes;
 }
 
 /// Reicht den [AppState] durch den Widget-Baum.

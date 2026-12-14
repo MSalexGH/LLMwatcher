@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:llmradar/data/radar_data.dart';
-import 'package:llmradar/domain/logic.dart';
+import 'package:llmwatcher/data/watcher_data.dart';
+import 'package:llmwatcher/domain/logic.dart';
 
 import 'testhilfen.dart';
 
@@ -61,8 +61,8 @@ void main() {
     final pool = data.models.where((m) => m.rankable).toList();
     expect(pool, isNotEmpty);
     final best = bestOf(pool)!;
-    expect(pool.every((m) => m.radar! <= best.radar!), isTrue);
-    expect(best.radar, pool.map((m) => m.radar!).reduce((a, b) => a > b ? a : b));
+    expect(pool.every((m) => m.watcher! <= best.watcher!), isTrue);
+    expect(best.watcher, pool.map((m) => m.watcher!).reduce((a, b) => a > b ? a : b));
     final open = bestOf(pool.where((m) => m.open))!;
     final cloud = bestOf(pool.where((m) => !m.open))!;
     expect(open.open, isTrue);
@@ -95,17 +95,17 @@ void main() {
   });
 
   test('Netzdiagramm-Achsen liegen zwischen 0 und 1', () {
-    final axes = RadarAxes(data.models);
+    final axes = SpiderAxes(data.models);
     for (final m in data.models.take(60)) {
       final v = axes.values(m);
-      expect(v.length, RadarAxes.labels.length);
+      expect(v.length, SpiderAxes.labels.length);
       for (final x in v) {
         if (x != null) expect(x, inInclusiveRange(0.0, 1.0));
       }
     }
   });
 
-  test('Gegenprobe direkt aus radar.json: Qwen3.8 27B auf GPU 24 GB (Q4)', () {
+  test('Gegenprobe direkt aus watcher.json: Qwen3.8 27B auf GPU 24 GB (Q4)', () {
     final raw = jsonDecode(assetText()) as Map<String, dynamic>;
     final rm = (raw['models'] as List).cast<Map<String, dynamic>>().firstWhere((m) => m['name'] == 'Qwen3.8 27B');
     final rhw = (raw['hardware'] as List).cast<Map<String, dynamic>>().firstWhere((h) => h['id'] == 'gpu-24');
@@ -128,18 +128,18 @@ void main() {
     expect(f.tps, closeTo(36.4, 0.05));
   });
 
-  test('aussagekräftig = Radar-Wert vorhanden und Quellenzahl ab 2 (Zählung aus den Rohdaten)', () {
+  test('aussagekräftig = Watcher-Wert vorhanden und Quellenzahl ab 2 (Zählung aus den Rohdaten)', () {
     final raw = jsonDecode(assetText()) as Map<String, dynamic>;
     var erwartet = 0;
     var einzeln = 0;
     for (final x in (raw['models'] as List).cast<Map<String, dynamic>>()) {
-      final radar = (x['scores'] as Map?)?['radar'];
-      final n = (x['composite'] as Map?)?['radar'];
-      if (radar is num && n is num && n >= 2) erwartet++;
-      if (radar is num && (n is! num || n < 2)) einzeln++;
+      final watcher = (x['scores'] as Map?)?['watcher'];
+      final n = (x['composite'] as Map?)?['watcher'];
+      if (watcher is num && n is num && n >= 2) erwartet++;
+      if (watcher is num && (n is! num || n < 2)) einzeln++;
     }
     final rankable = data.models.where((m) => m.rankable).length;
     expect(rankable, erwartet);
-    expect(data.models.where((m) => m.radar != null && !m.rankable).length, einzeln);
+    expect(data.models.where((m) => m.watcher != null && !m.rankable).length, einzeln);
     expect(rankable, greaterThan(0));
   });}

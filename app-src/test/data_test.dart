@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:llmradar/data/radar_data.dart';
-import 'package:llmradar/data/repository.dart';
+import 'package:llmwatcher/data/watcher_data.dart';
+import 'package:llmwatcher/data/repository.dart';
 
 import 'testhilfen.dart';
 
@@ -23,7 +23,7 @@ void main() {
     expect(d.models.where((m) => !m.open).length, greaterThan(40));
     expect(d.sources.length, greaterThanOrEqualTo(6));
     expect(d.hardware.length, greaterThanOrEqualTo(10));
-    expect(d.normalization['radar'], isNotNull);
+    expect(d.normalization['watcher'], isNotNull);
     expect(d.models.map((m) => m.id).toSet().length, d.models.length);
     for (final m in d.models) {
       for (final v in m.scores.values) {
@@ -36,19 +36,19 @@ void main() {
   });
 
   test('Fehlende Felder führen nicht zum Absturz', () {
-    final d = RadarData.fromJson(minimal());
+    final d = WatcherData.fromJson(minimal());
     final m = d.models.single;
     expect(m.org, 'Unbekannt');
     expect(m.scores, isEmpty);
-    expect(m.radar, isNull);
+    expect(m.watcher, isNull);
     expect(m.rankable, isFalse);
     expect(d.hardware, isEmpty);
     expect(d.local.efficiency, 0.65);
   });
 
   test('Falsch getypte Werte werden ignoriert', () {
-    final d = RadarData.fromJson(minimal(models: [
-      {'id': 'a', 'name': 'A', 'scores': {'radar': 'viel', 'gpqa': 90.5}, 'price': {'in': 'x', 'out': 1}, 'local': 7, 'links': {'hf': 'http://unsicher', 'ok': 'https://sicher'}},
+    final d = WatcherData.fromJson(minimal(models: [
+      {'id': 'a', 'name': 'A', 'scores': {'watcher': 'viel', 'gpqa': 90.5}, 'price': {'in': 'x', 'out': 1}, 'local': 7, 'links': {'hf': 'http://unsicher', 'ok': 'https://sicher'}},
     ]));
     final m = d.models.single;
     expect(m.scores.keys, ['gpqa']);
@@ -58,7 +58,7 @@ void main() {
   });
 
   test('Günstigster Anbieter: Text wird übernommen, falsche Typen werden ignoriert', () {
-    final d = RadarData.fromJson(minimal(models: [
+    final d = WatcherData.fromJson(minimal(models: [
       {'id': 'a', 'name': 'A', 'price': {'in': 1, 'out': 2, 'provider': 'Beispiel AG'}},
       {'id': 'b', 'name': 'B', 'price': {'in': 1, 'out': 2, 'provider': 7}},
       {'id': 'c', 'name': 'C', 'price': {'in': 1, 'out': 2, 'provider': ''}},
@@ -83,19 +83,19 @@ void main() {
     expect(gelesen, erwartet);
   });
   test('Ungültige Dateien werden abgelehnt', () {
-    expect(() => RadarData.fromJson('text'), throwsFormatException);
-    expect(() => RadarData.fromJson(minimal(schema: 2)), throwsFormatException);
-    expect(() => RadarData.fromJson(minimal(models: [])), throwsFormatException);
-    expect(() => RadarData.fromJson(minimal(models: [{'name': 'ohne id'}])), throwsFormatException);
-    expect(() => RadarData.fromJson({'schema': 1, 'models': [{'id': 'a', 'name': 'A'}]}), throwsFormatException);
+    expect(() => WatcherData.fromJson('text'), throwsFormatException);
+    expect(() => WatcherData.fromJson(minimal(schema: 2)), throwsFormatException);
+    expect(() => WatcherData.fromJson(minimal(models: [])), throwsFormatException);
+    expect(() => WatcherData.fromJson(minimal(models: [{'name': 'ohne id'}])), throwsFormatException);
+    expect(() => WatcherData.fromJson({'schema': 1, 'models': [{'id': 'a', 'name': 'A'}]}), throwsFormatException);
   });
 
   group('Aktualisierung', () {
     late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('llmradar_repo'));
+    setUp(() => dir = Directory.systemTemp.createTempSync('llmwatcher_repo'));
 
-    Future<RadarRepository> repo(http.Client? client) async {
-      final r = RadarRepository(client: client, assetLoader: () async => assetText(), supportDir: () async => dir);
+    Future<WatcherRepository> repo(http.Client? client) async {
+      final r = WatcherRepository(client: client, assetLoader: () async => assetText(), supportDir: () async => dir);
       await r.load();
       return r;
     }
@@ -113,7 +113,7 @@ void main() {
         return http.Response('{}', 200);
       }));
       expect((await r.refresh('')).ok, isFalse);
-      final http1 = await r.refresh('http://example.org/radar.json');
+      final http1 = await r.refresh('http://example.org/watcher.json');
       expect(http1.ok, isFalse);
       expect(http1.message, contains('https'));
       expect((await r.refresh('ftp://example.org/x')).ok, isFalse);
@@ -126,11 +126,11 @@ void main() {
         return http.Response.bytes(utf8.encode(frisch()), 200, headers: {'content-type': 'application/json; charset=utf-8'});
       }));
       final before = r.data.generatedAt;
-      final res = await r.refresh('https://example.org/radar.json');
+      final res = await r.refresh('https://example.org/watcher.json');
       expect(res.ok, isTrue, reason: res.message);
       expect(r.downloaded, isTrue);
       expect(r.data.generatedAt.isAfter(before), isTrue);
-      expect(File('${dir.path}${Platform.pathSeparator}${RadarRepository.cacheName}').existsSync(), isTrue);
+      expect(File('${dir.path}${Platform.pathSeparator}${WatcherRepository.cacheName}').existsSync(), isTrue);
       final neu = await repo(null);
       expect(neu.downloaded, isTrue);
       expect(neu.data.generatedAt.year, 2031);
@@ -144,12 +144,12 @@ void main() {
         'kein JSON': http.Response('<html>', 200),
         'falsches Schema': http.Response(jsonEncode(minimal(schema: 3)), 200),
         'leere Modelle': http.Response(jsonEncode(minimal(models: [])), 200),
-        'zu groß': http.Response('x' * (RadarRepository.maxBytes + 1), 200),
+        'zu groß': http.Response('x' * (WatcherRepository.maxBytes + 1), 200),
       };
       for (final e in cases.entries) {
         final r = await repo(MockClient((_) async => e.value));
         final before = r.data.generatedAt;
-        final res = await r.refresh('https://example.org/radar.json');
+        final res = await r.refresh('https://example.org/watcher.json');
         expect(res.ok, isFalse, reason: e.key);
         expect(res.message, isNotEmpty);
         expect(r.data.generatedAt, before, reason: e.key);
@@ -160,13 +160,13 @@ void main() {
 
     test('Netzfehler wird verständlich gemeldet', () async {
       final r = await repo(MockClient((_) async => throw const SocketException('weg')));
-      final res = await r.refresh('https://example.org/radar.json');
+      final res = await r.refresh('https://example.org/watcher.json');
       expect(res.ok, isFalse);
       expect(res.message, contains('Verbindung'));
     });
 
     test('Beschädigter Zwischenspeicher: eingebauter Stand bleibt gültig', () async {
-      File('${dir.path}${Platform.pathSeparator}${RadarRepository.cacheName}').writeAsStringSync('kaputt');
+      File('${dir.path}${Platform.pathSeparator}${WatcherRepository.cacheName}').writeAsStringSync('kaputt');
       final r = await repo(null);
       expect(r.downloaded, isFalse);
       expect(r.data.models, isNotEmpty);

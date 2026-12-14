@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import '../domain/format.dart';
 import '../domain/logic.dart';
 import 'app_state.dart';
@@ -29,9 +29,9 @@ class _LocalPageState extends State<LocalPage> {
     final hw = st.hardware;
     final d = st.derived;
     final bestCloud = d.bestCloud;
-    final runnable = [for (final m in data.models) if (m.open && m.radar != null && st.fits(m)) m]..sort((a, b) => b.radar!.compareTo(a.radar!));
+    final runnable = [for (final m in data.models) if (m.open && m.watcher != null && st.fits(m)) m]..sort((a, b) => b.watcher!.compareTo(a.watcher!));
     final bestLocal = bestOf(runnable.where((m) => m.rankable)) ?? (runnable.isEmpty ? null : runnable.first);
-    final gap = bestLocal != null && bestCloud != null ? bestCloud.radar! - bestLocal.radar! : null;
+    final gap = bestLocal != null && bestCloud != null ? bestCloud.watcher! - bestLocal.watcher! : null;
     final fitBest = bestLocal == null ? null : st.fit(bestLocal);
 
     return ListView(
@@ -47,20 +47,20 @@ class _LocalPageState extends State<LocalPage> {
           final cols = c.maxWidth >= 720 ? 3 : 1;
           final w = (c.maxWidth - 12 * (cols - 1)) / cols;
           final cards = [
-            KpiCard(label: 'Bestes lokales Modell', color: s.accent, title: bestLocal?.name ?? 'Keines passt', sub: bestLocal == null ? 'Wähle mehr Speicher oder Q4.' : 'Radar ${zahl(bestLocal.radar, 1)} · ca. ${zahl(fitBest?.tps, 0)} Tok/s', onTap: bestLocal == null ? null : () => openModel(context, bestLocal.id)),
-            KpiCard(label: 'Beste Cloud-Spitze', color: s.cloud, title: bestCloud?.name ?? '–', sub: bestCloud == null ? null : 'Radar ${zahl(bestCloud.radar, 1)}', onTap: bestCloud == null ? null : () => openModel(context, bestCloud.id)),
-            KpiCard(label: 'Abstand zur Cloud-Spitze', color: s.warn, title: gap == null ? '–' : '−${zahl(gap, 0)}', sub: 'Radar-Punkte (Skala 0 bis 100)'),
+            KpiCard(label: 'Bestes lokales Modell', color: s.accent, title: bestLocal?.name ?? 'Keines passt', sub: bestLocal == null ? 'Wähle mehr Speicher oder Q4.' : 'Watcher ${zahl(bestLocal.watcher, 1)} · ca. ${zahl(fitBest?.tps, 0)} Tok/s', onTap: bestLocal == null ? null : () => openModel(context, bestLocal.id)),
+            KpiCard(label: 'Beste Cloud-Spitze', color: s.cloud, title: bestCloud?.name ?? '–', sub: bestCloud == null ? null : 'Watcher ${zahl(bestCloud.watcher, 1)}', onTap: bestCloud == null ? null : () => openModel(context, bestCloud.id)),
+            KpiCard(label: 'Abstand zur Cloud-Spitze', color: s.warn, title: gap == null ? '–' : '−${zahl(gap, 0)}', sub: 'Index-Punkte (Skala 0 bis 100)'),
           ];
           return Wrap(spacing: 12, runSpacing: 12, children: [for (final k in cards) SizedBox(width: w, child: k)]);
         }),
         const SizedBox(height: 14),
         SectionCard(
           title: 'Läuft auf „${hw.shortName}“',
-          subtitle: '${zahl(runnable.length.toDouble())} bewertete offene Modelle passen vollständig in den Speicher (${st.quant.toUpperCase()}). Die Skala geht von 0 bis 100 (Cloud-Spitze: ${zahl(bestCloud?.radar, 1)}).',
+          subtitle: '${zahl(runnable.length.toDouble())} bewertete offene Modelle passen vollständig in den Speicher (${st.quant.toUpperCase()}). Die Skala geht von 0 bis 100 (Cloud-Spitze: ${zahl(bestCloud?.watcher, 1)}).',
           child: BarList(
             rows: [
               for (final m in runnable.take(14))
-                BarRow(id: m.id, label: m.name, sub: '${m.org} · ${zahl(st.fit(m)?.need, 0)} GB · ca. ${zahl(st.fit(m)?.tps, 0)} Tok/s', value: m.radar!, color: s.open),
+                BarRow(id: m.id, label: m.name, sub: '${m.org} · ${zahl(st.fit(m)?.need, 0)} GB · ca. ${zahl(st.fit(m)?.tps, 0)} Tok/s', value: m.watcher!, color: s.open),
             ],
             min: 0,
             max: 100,
@@ -122,14 +122,14 @@ class _LocalPageState extends State<LocalPage> {
   Widget _cost(BuildContext context, AppState st, Hardware hw, List<ModelEntry> runnable) {
     final s = RStyle.of(context);
     final set = st.settings;
-    final cloudList = [for (final m in st.derived.pool) if (!m.open && m.price != null) m]..sort((a, b) => b.radar!.compareTo(a.radar!));
+    final cloudList = [for (final m in st.derived.pool) if (!m.open && m.price != null) m]..sort((a, b) => b.watcher!.compareTo(a.watcher!));
     final bestLocal = bestOf(runnable.where((m) => m.rankable));
     final locals = runnable.where((m) => st.fit(m) != null).take(40).toList();
     if (cloudList.isEmpty || locals.isEmpty) {
       return SectionCard(title: 'Kosten: Strom gegen Cloud-Preis', child: Text('Mit dieser Auswahl ist kein Vergleich möglich.', style: TextStyle(color: s.muted)));
     }
-    final floor = bestLocal?.radar ?? 0;
-    final defaultCloud = ([...cloudList].where((m) => m.radar! >= floor).toList()..sort((a, b) => a.radar!.compareTo(b.radar!))).firstOrNull ?? cloudList.first;
+    final floor = bestLocal?.watcher ?? 0;
+    final defaultCloud = ([...cloudList].where((m) => m.watcher! >= floor).toList()..sort((a, b) => a.watcher!.compareTo(b.watcher!))).firstOrNull ?? cloudList.first;
     final cloud = cloudList.where((m) => m.id == cloudId).firstOrNull ?? defaultCloud;
     final local = locals.where((m) => m.id == localId).firstOrNull ?? (bestLocal != null && locals.contains(bestLocal) ? bestLocal : locals.first);
     final cloudItems = [...cloudList.take(40)];
@@ -148,7 +148,7 @@ class _LocalPageState extends State<LocalPage> {
             initialValue: cloud.id,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Cloud-Modell'),
-            items: [for (final m in cloudItems) DropdownMenuItem(value: m.id, child: Text('${m.name} (Radar ${zahl(m.radar, 1)})', overflow: TextOverflow.ellipsis))],
+            items: [for (final m in cloudItems) DropdownMenuItem(value: m.id, child: Text('${m.name} (Watcher ${zahl(m.watcher, 1)})', overflow: TextOverflow.ellipsis))],
             onChanged: (v) => setState(() => cloudId = v),
           ),
           const SizedBox(height: 10),
@@ -157,7 +157,7 @@ class _LocalPageState extends State<LocalPage> {
             initialValue: local.id,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Lokales Modell'),
-            items: [for (final m in localItems) DropdownMenuItem(value: m.id, child: Text('${m.name} (Radar ${zahl(m.radar, 1)})', overflow: TextOverflow.ellipsis))],
+            items: [for (final m in localItems) DropdownMenuItem(value: m.id, child: Text('${m.name} (Watcher ${zahl(m.watcher, 1)})', overflow: TextOverflow.ellipsis))],
             onChanged: (v) => setState(() => localId = v),
           ),
           const SizedBox(height: 10),
@@ -184,7 +184,7 @@ class _LocalPageState extends State<LocalPage> {
               final cards = [
                 KpiCard(label: 'Cloud: ${cloud.name}', color: s.cloud, title: '${eur(r.cloudMonth)} pro Monat', sub: '${eur(r.cloudPerM)} je 1 Mio. Token (3:1) · Ausgabe allein ${eur(r.cloudOutPerM)}'),
                 KpiCard(label: 'Lokal: ${local.name}', color: s.open, title: '${eur(r.localMonth)} pro Monat', sub: 'Strom ${eur(r.localPerM)} je 1 Mio. erzeugte Token (${zahl(r.kwhPerM, 2)} kWh)${set.purchaseEur > 0 ? ' · inkl. Abschreibung' : ''}'),
-                KpiCard(label: r.saving >= 0 ? 'Ersparnis lokal' : 'Mehrkosten lokal', color: r.saving >= 0 ? s.accent : s.warn, title: '${eur(r.saving.abs())} pro Monat', sub: 'Qualitätsabstand: Radar ${zahl(local.radar, 1)} gegen ${zahl(cloud.radar, 1)}'),
+                KpiCard(label: r.saving >= 0 ? 'Ersparnis lokal' : 'Mehrkosten lokal', color: r.saving >= 0 ? s.accent : s.warn, title: '${eur(r.saving.abs())} pro Monat', sub: 'Qualitätsabstand: Watcher ${zahl(local.watcher, 1)} gegen ${zahl(cloud.watcher, 1)}'),
               ];
               return Wrap(spacing: 12, runSpacing: 12, children: [for (final k in cards) SizedBox(width: w, child: k)]);
             }),

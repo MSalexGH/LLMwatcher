@@ -40,7 +40,7 @@ class Settings extends ChangeNotifier {
   double get customBwGbs => _prefs.getDouble('custom_bw') ?? 900;
   set customBwGbs(double v) => _set('custom_bw', v.clamp(10, 5000).toDouble());
 
-  /// Adresse der radar.json für „Jetzt aktualisieren“; leer = eingebauter Stand.
+  /// Adresse der watcher.json für „Jetzt aktualisieren“; leer = eingebauter Stand.
   String get dataUrl => _prefs.getString('data_url') ?? '';
   set dataUrl(String v) => _set('data_url', v.trim());
 

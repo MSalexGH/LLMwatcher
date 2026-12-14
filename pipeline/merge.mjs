@@ -28,7 +28,7 @@ export class Merger {
     this.byStrict = new Map();
     this.byLoose = new Map();
     this.byBare = new Map();
-    this.unmatched = { epoch: new Map(), ollama: new Map(), lmarena: new Map() };
+    this.unmatched = { epoch: new Map(), ollama: new Map(), lmarena: new Map(), swerebench: new Map(), eqbench: new Map(), vals: new Map() };
   }
 
   register(entity, names) {
@@ -138,12 +138,18 @@ export class Merger {
       ['aa', get('aa')],
       ['epoch-eci', eciRows],
       ['lmarena', get('lmarena')],
+      ['vals', get('vals')],
+      ['swerebench', get('swerebench')],
+      ['eqbench', get('eqbench')],
     ];
     for (const [stage, list] of stages) {
       for (const obs of list) {
         let e = this.find(obs);
         if (!e) {
-          if (!CREATORS.includes(stage)) continue;
+          if (!CREATORS.includes(stage)) {
+            this.unmatched[stage]?.set(obs.name, (this.unmatched[stage].get(obs.name) ?? 0) + 1);
+            continue;
+          }
           e = this.create(obs);
         } else this.register(e, [obs.name, ...(obs.hints ?? [])]);
         this.attach(e, obs);
@@ -205,19 +211,19 @@ export class Merger {
     for (const e of this.entities) e.composite = {};
 
     // Stufe 1: Gesamtwert, Referenz ist der AA Intelligence Index (sonst Epoch ECI).
-    for (const id of [...COMPOSITES.radar, ...COMPOSITES.radar_fallback]) maps[id] = id === refId ? { a: 0, b: 1, n: have(id).length } : fit(id, (e) => e.scores[refId]);
+    for (const id of [...COMPOSITES.watcher, ...COMPOSITES.watcher_fallback]) maps[id] = id === refId ? { a: 0, b: 1, n: have(id).length } : fit(id, (e) => e.scores[refId]);
     for (const e of this.entities) {
-      let p = parts(e, COMPOSITES.radar);
-      if (new Set(p.map((x) => x.src)).size < 2) p = p.concat(parts(e, COMPOSITES.radar_fallback));
+      let p = parts(e, COMPOSITES.watcher);
+      if (new Set(p.map((x) => x.src)).size < 2) p = p.concat(parts(e, COMPOSITES.watcher_fallback));
       const c = combine(p);
-      if (c) e.composite.radar = c;
+      if (c) e.composite.watcher = c;
     }
 
     // Stufe 2: Coding-Komponenten gegen die Referenz, sonst gegen den Gesamtwert.
-    for (const id of COMPOSITES.radar_coding) maps[id] = fit(id, (e) => e.scores[refId]) ?? fit(id, (e) => e.composite.radar?.v);
+    for (const id of COMPOSITES.watcher_coding) maps[id] = fit(id, (e) => e.scores[refId]) ?? fit(id, (e) => e.composite.watcher?.v);
     for (const e of this.entities) {
-      const c = combine(parts(e, COMPOSITES.radar_coding));
-      if (c) e.composite.radar_coding = c;
+      const c = combine(parts(e, COMPOSITES.watcher_coding));
+      if (c) e.composite.watcher_coding = c;
     }
     return { refId, maps: Object.fromEntries(Object.entries(maps).filter(([, v]) => v)) };
   }
@@ -225,12 +231,12 @@ export class Merger {
   /** Skaliert die Rohwerte auf 0-100: 0 = 5. Perzentil der Modelle mit mindestens zwei Teilwerten, 100 = bestes Modell. */
   normalization(list) {
     const norm = {};
-    for (const cid of ['radar', 'radar_coding']) {
+    for (const cid of ['watcher', 'watcher_coding']) {
       const all = list.map((e) => e.composite[cid]).filter(Boolean);
       const solid = all.filter((c) => c.n >= 2).map((c) => c.v);
       const base = (solid.length >= 20 ? solid : all.map((c) => c.v)).sort((a, b) => a - b);
       if (base.length < 5) continue;
-      norm[cid] = { lo: base[Math.floor(base.length * 0.05)], hi: Math.max(...(cid === 'radar' && solid.length ? solid : all.map((c) => c.v))), n: base.length };
+      norm[cid] = { lo: base[Math.floor(base.length * 0.05)], hi: Math.max(...(cid === 'watcher' && solid.length ? solid : all.map((c) => c.v))), n: base.length };
     }
     return norm;
   }
@@ -308,7 +314,7 @@ export class Merger {
         orgColor: e.orgColor ?? null,
       });
     }
-    out.sort((a, b) => (b.scores.radar ?? -1) - (a.scores.radar ?? -1) || (b.release ?? '').localeCompare(a.release ?? ''));
+    out.sort((a, b) => (b.scores.watcher ?? -1) - (a.scores.watcher ?? -1) || (b.release ?? '').localeCompare(a.release ?? ''));
     return { models: out, calibration };
   }
 }

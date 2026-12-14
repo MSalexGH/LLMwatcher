@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import 'style.dart';
 
 EdgeInsets bottomInset(BuildContext context, {double left = 0, double top = 0, double right = 0, double bottom = 16}) =>
     EdgeInsets.fromLTRB(left, top, right, MediaQuery.paddingOf(context).bottom + bottom);
 
-PreferredSizeWidget radarAppBar(BuildContext context, {required String title, List<Widget>? actions}) =>
+PreferredSizeWidget watcherAppBar(BuildContext context, {required String title, List<Widget>? actions}) =>
     AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)), actions: actions);
 
 void zeigeMeldung(BuildContext context, String text) {
@@ -176,11 +176,11 @@ class SmallBadge extends StatelessWidget {
   }
 }
 
-/// Radar-Wert mit „≈“, wenn nur eine Quelle dahintersteht.
-String radarText(ModelEntry m, String Function(double?, int) fmt) {
-  final v = m.radar;
+/// Watcher-Wert mit „≈“, wenn nur eine Quelle dahintersteht.
+String watcherText(ModelEntry m, String Function(double?, int) fmt) {
+  final v = m.watcher;
   if (v == null) return '–';
-  return '${m.radarN < 2 ? '≈' : ''}${fmt(v, 1)}';
+  return '${m.watcherN < 2 ? '≈' : ''}${fmt(v, 1)}';
 }
 
 /// Zeile „Name ... Wert“ für Fakten.

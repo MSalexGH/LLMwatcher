@@ -11,7 +11,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('de_DE');
   final settings = await Settings.load();
-  final repo = RadarRepository();
+  final repo = WatcherRepository();
   await repo.load();
-  runApp(RadarApp(state: AppState(repo: repo, settings: settings), updates: AppUpdateController()));
+  runApp(WatcherApp(state: AppState(repo: repo, settings: settings), updates: AppUpdateController()));
 }

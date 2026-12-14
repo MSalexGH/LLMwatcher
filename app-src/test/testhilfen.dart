@@ -5,18 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:llmradar/data/app_updates.dart';
-import 'package:llmradar/data/radar_data.dart';
-import 'package:llmradar/data/repository.dart';
-import 'package:llmradar/data/settings.dart';
-import 'package:llmradar/ui/app.dart';
-import 'package:llmradar/ui/app_state.dart';
-import 'package:llmradar/version.dart';
+import 'package:llmwatcher/data/app_updates.dart';
+import 'package:llmwatcher/data/watcher_data.dart';
+import 'package:llmwatcher/data/repository.dart';
+import 'package:llmwatcher/data/settings.dart';
+import 'package:llmwatcher/ui/app.dart';
+import 'package:llmwatcher/ui/app_state.dart';
+import 'package:llmwatcher/version.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Eingebaute Daten direkt von der Platte (Tests laufen im Ordner app-src).
-String assetText() => File('assets/radar.json').readAsStringSync();
-RadarData assetData() => RadarData.fromJson(jsonDecode(assetText()));
+String assetText() => File('assets/watcher.json').readAsStringSync();
+WatcherData assetData() => WatcherData.fromJson(jsonDecode(assetText()));
 
 Future<void> initFormate() => initializeDateFormatting('de_DE');
 
@@ -45,12 +45,14 @@ class KeineUpdates implements UpdateBridge {
   Future<void> cancel() async {}
   @override
   Future<String> install() async => 'started';
+  @override
+  Future<String> data() => Future.error(const FormatException('Nicht verbunden'));
 }
 
 Future<AppState> baueState({Map<String, Object> prefs = const {}}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final settings = await Settings.load();
-  final repo = RadarRepository(parser: (x) async => RadarData.fromJson(jsonDecode(x)), assetLoader: () async => assetText(), supportDir: () async => Directory.systemTemp.createTempSync('llmradar_test'));
+  final repo = WatcherRepository(parser: (x) async => WatcherData.fromJson(jsonDecode(x)), assetLoader: () async => assetText(), supportDir: () async => Directory.systemTemp.createTempSync('llmwatcher_test'));
   await repo.load();
   return AppState(repo: repo, settings: settings);
 }
@@ -58,7 +60,7 @@ Future<AppState> baueState({Map<String, Object> prefs = const {}}) async {
 /// Zustand im echten (nicht gefälschten) Zeitablauf aufbauen: Dateizugriffe laufen sonst im Test nie zu Ende.
 Future<AppState> zustand(WidgetTester t, {Map<String, Object> prefs = const {}}) async => (await t.runAsync(() => baueState(prefs: prefs)))!;
 
-Widget baueApp(AppState state) => RadarApp(state: state, updates: AppUpdateController(bridge: KeineUpdates()));
+Widget baueApp(AppState state) => WatcherApp(state: state, updates: AppUpdateController(bridge: KeineUpdates()));
 
 /// Handy-Fenster 360 x 800 dp, optional mit größerer Schrift.
 void handyFenster(WidgetTester tester, {double textScale = 1.0}) {

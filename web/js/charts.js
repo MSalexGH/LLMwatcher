@@ -260,7 +260,7 @@
   }
 
   /** Netzdiagramm. axes: Namen; series: {name,color,values(0..1|null)} */
-  function radar(host, axes, series) {
+  function spider(host, axes, series) {
     responsive(host, (W0) => {
       const W = Math.min(520, W0);
       const H = Math.round(W * 0.88);
@@ -294,5 +294,5 @@
     });
   }
 
-  window.Charts = { bars, scatter, steps, radar, hideTip };
+  window.Charts = { bars, scatter, steps, spider, hideTip };
 })();

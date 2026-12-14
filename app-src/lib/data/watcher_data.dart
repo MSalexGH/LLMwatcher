@@ -1,4 +1,4 @@
-/// Datenmodell der radar.json (Schema 1, siehe docs\DATENMODELL.md).
+/// Datenmodell der watcher.json (Schema 1, siehe docs\DATENMODELL.md).
 /// Alle Felder sind tolerant gelesen: fehlende oder falsch getypte Werte führen nie zum Absturz.
 library;
 
@@ -166,7 +166,7 @@ class ModelEntry {
     this.price,
     this.speedTps,
     required this.scores,
-    required this.radarN,
+    required this.watcherN,
     required this.codingN,
     this.arenaVotes,
     this.local,
@@ -224,8 +224,8 @@ class ModelEntry {
       price: price,
       speedTps: _d(_m(j['speed'])['tps']),
       scores: scores,
-      radarN: _i(comp['radar']) ?? 0,
-      codingN: _i(comp['radar_coding']) ?? 0,
+      watcherN: _i(comp['watcher']) ?? 0,
+      codingN: _i(comp['watcher_coding']) ?? 0,
       arenaVotes: _i(_m(j['arena'])['votes']),
       local: local,
       links: {
@@ -249,7 +249,7 @@ class ModelEntry {
   final Price? price;
   final double? speedTps;
   final Map<String, double> scores;
-  final int radarN;
+  final int watcherN;
   final int codingN;
   final int? arenaVotes;
   final LocalInfo? local;
@@ -257,11 +257,11 @@ class ModelEntry {
   final List<String> sources;
   final Map<String, bool> caps;
 
-  double? get radar => scores['radar'];
-  double? get coding => scores['radar_coding'];
+  double? get watcher => scores['watcher'];
+  double? get coding => scores['watcher_coding'];
 
-  /// Aussagekräftig: Radar-Index aus mindestens zwei unabhängigen Quellen.
-  bool get rankable => radar != null && radarN >= 2;
+  /// Aussagekräftig: Watcher-Index aus mindestens zwei unabhängigen Quellen.
+  bool get rankable => watcher != null && watcherN >= 2;
 }
 
 class Normalization {
@@ -278,8 +278,8 @@ class ComponentMap {
   double apply(double v) => offset + scale * v;
 }
 
-class RadarData {
-  const RadarData({
+class WatcherData {
+  const WatcherData({
     required this.generatedAt,
     required this.metrics,
     required this.sourceLabels,
@@ -295,7 +295,7 @@ class RadarData {
   });
 
   /// Wirft [FormatException], wenn die Datei nicht dem Schema 1 entspricht oder keine Modelle enthält.
-  factory RadarData.fromJson(Object? json) {
+  factory WatcherData.fromJson(Object? json) {
     if (json is! Map) throw const FormatException('Die Datei hat nicht das erwartete Format.');
     final j = json.cast<String, dynamic>();
     if (_i(j['schema']) != 1) throw const FormatException('Unbekannte Version der Daten.');
@@ -310,7 +310,7 @@ class RadarData {
     }
     if (models.isEmpty) throw const FormatException('Die Datei enthält keine Modelle.');
     final cal = _m(j['calibration']);
-    return RadarData(
+    return WatcherData(
       generatedAt: generated,
       cutoff: _date(j['cutoffRelease']),
       metrics: {for (final e in _m(j['metrics']).entries) e.key: MetricDef.fromJson(e.key, _m(e.value))},

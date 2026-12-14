@@ -1,9 +1,9 @@
-/* LLM Radar – Webseite. Reine Browser-Anwendung, Daten aus data/radar.js (window.RADAR). */
+/* LLMwatcher – Webseite. Reine Browser-Anwendung, Daten aus data/watcher.js (window.WATCHER). */
 (() => {
   'use strict';
-  const R = window.RADAR;
+  const R = window.WATCHER;
   if (!R) {
-    document.getElementById('view').textContent = 'Daten fehlen: data/radar.js konnte nicht geladen werden.';
+    document.getElementById('view').textContent = 'Daten fehlen: data/watcher.js konnte nicht geladen werden.';
     return;
   }
   const M = R.models;
@@ -38,7 +38,7 @@
   const store = {
     get(k, d) {
       try {
-        const v = localStorage.getItem(`llmradar.${k}`);
+        const v = localStorage.getItem(`llmwatcher.${k}`);
         return v == null ? d : JSON.parse(v);
       } catch {
         return d;
@@ -46,7 +46,7 @@
     },
     set(k, v) {
       try {
-        localStorage.setItem(`llmradar.${k}`, JSON.stringify(v));
+        localStorage.setItem(`llmwatcher.${k}`, JSON.stringify(v));
       } catch {
         /* Speicher gesperrt: Einstellung gilt nur für diese Sitzung */
       }
@@ -68,8 +68,8 @@
     return `hsl(${h} 55% 60%)`;
   }
   const typeColor = (m) => (m.open ? 'var(--open)' : 'var(--cloud)');
-  const rad = (m) => m.scores.radar;
-  const rankable = (m) => m.scores.radar != null && (m.composite.radar ?? 0) >= 2;
+  const rad = (m) => m.scores.watcher;
+  const rankable = (m) => m.scores.watcher != null && (m.composite.watcher ?? 0) >= 2;
 
   /* Lokal-Schätzung (identisch zur App): Platzbedarf = Gewichte + Overhead; Tempo = Bandbreite / aktive Gewichte. */
   function fit(m, hw = hwNow(), quant = state.quant) {
@@ -125,7 +125,7 @@
   }
 
   function setTitle(t) {
-    document.title = t ? `${t} – LLM Radar` : 'LLM Radar – KI-Modelle im Vergleich: Cloud und lokal';
+    document.title = t ? `${t} – LLMwatcher` : 'LLMwatcher – KI-Modelle im Vergleich: Cloud und lokal';
   }
 
   /* ---------- Seiten ---------- */
@@ -142,7 +142,7 @@
   }
 
   /* Übersicht */
-  const homeState = { filter: 'all', metric: 'radar' };
+  const homeState = { filter: 'all', metric: 'watcher' };
   function homeView() {
     setTitle('');
     const root = el('div', { class: 'stack' });
@@ -157,7 +157,7 @@
     root.append(
       el('div', { class: 'page-head' },
         el('div', { class: 'eyebrow' }, 'KI-Modelle im Vergleich'),
-        el('h1', null, 'Cloud oder lokal? Alle großen Vergleichsportale in einem Radar.'),
+        el('h1', null, 'Cloud oder lokal? Alle großen Vergleichsportale an einem Ort.'),
         el('p', null, `${num(M.length)} Modelle aus ${R.sources.filter((s) => s.status === 'ok' || s.status === 'via').length} Quellen zusammengeführt – Benchmarks, Preise und Hardware-Bedarf. Stand: ${fdate(R.generatedAt)}.`)),
     );
 
@@ -168,7 +168,7 @@
         kpi('Bestes Modell', 'var(--cloud)', bestAll ? el('a', { class: 'val', href: `#/modell/${bestAll.id}` }, bestAll.name) : el('span', { class: 'val' }, '–'), bestAll ? `${bestAll.org} · ${bestAll.open ? 'offen' : 'Cloud'}` : '', bestAll ? el('span', { class: 'num' }, num(rad(bestAll), 1)) : null),
         kpi('Bestes offenes Modell', 'var(--open)', bestOpen ? el('a', { class: 'val', href: `#/modell/${bestOpen.id}` }, bestOpen.name) : el('span', { class: 'val' }, '–'), bestOpen ? `${bestOpen.org} · ${num(gap, 0)} Punkte hinter der Cloud-Spitze` : '', bestOpen ? el('span', { class: 'num' }, num(rad(bestOpen), 1)) : null),
         kpi(`Bestes lokal (${hwNow().name.split(' (')[0]})`, 'var(--accent)', bestLocal ? el('a', { class: 'val', href: `#/modell/${bestLocal.id}` }, bestLocal.name) : el('span', { class: 'val' }, 'Keines gefunden'), bestLocal ? `${state.quant.toUpperCase()}, ca. ${num(fit(bestLocal).tps, 0)} Tok/s · ${num(gapLocal, 0)} Punkte hinter der Spitze` : 'Mit dieser Hardware passt kein bewertetes Modell.', bestLocal ? el('span', { class: 'num' }, num(rad(bestLocal), 1)) : null),
-        kpi('Abstand offen ↔ Cloud', 'var(--warn)', el('span', { class: 'val' }, 'Radar-Punkte'), 'Bestes offenes Modell gegen die Cloud-Spitze (Skala 0 bis 100)', gap == null ? null : el('span', { class: 'num' }, `−${num(gap, 0)}`)),
+        kpi('Abstand offen ↔ Cloud', 'var(--warn)', el('span', { class: 'val' }, 'Index-Punkte'), 'Bestes offenes Modell gegen die Cloud-Spitze (Skala 0 bis 100)', gap == null ? null : el('span', { class: 'num' }, `−${num(gap, 0)}`)),
       ),
     );
 
@@ -184,7 +184,7 @@
         local: (m) => m.open && fits(m),
       }[homeState.filter];
       const id = homeState.metric;
-      const rows = M.filter((m) => m.scores[id] != null && filt(m) && (id !== 'radar' || rankable(m)))
+      const rows = M.filter((m) => m.scores[id] != null && filt(m) && (id !== 'watcher' || rankable(m)))
         .sort((a, b) => b.scores[id] - a.scores[id])
         .slice(0, 15)
         .map((m) => ({
@@ -201,7 +201,7 @@
     const tools = el('div', { class: 'tools', style: { margin: 0 } },
       seg([['all', 'Alle'], ['cloud', 'Cloud'], ['open', 'Offen'], ['local', 'Lokal lauffähig']], homeState.filter, (v) => { homeState.filter = v; go('#/'); }),
       el('select', { 'aria-label': 'Kennzahl', onchange: (e) => { homeState.metric = e.target.value; drawRank(); } },
-        ['radar', 'radar_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified'].map((id) => el('option', { value: id, selected: id === homeState.metric }, MET[id].label))),
+        ['watcher', 'watcher_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified'].map((id) => el('option', { value: id, selected: id === homeState.metric }, MET[id].label))),
     );
     rankCard.querySelector('.card-head').append(tools);
     root.append(rankCard);
@@ -213,9 +213,9 @@
     const topNames = new Set(priced.sort((a, b) => rad(b) - rad(a)).slice(0, 8).map((m) => m.id));
     Charts.scatter(scHost, priced.map((m) => ({
       id: m.id, x: m.price.blended, y: rad(m), color: typeColor(m), r: 5.5 + Math.min(4, Math.log10(1 + (m.context ?? 0) / 1e4)), label: m.name, showLabel: topNames.has(m.id),
-      tip: { title: m.name, lines: [['Radar-Index', num(rad(m), 1)], ['Preis (3:1 gemischt)', `${usd(m.price.blended)} / 1 Mio. Token`], ['Eingabe / Ausgabe', `${usd(m.price.in)} / ${usd(m.price.out)}`], ['Typ', m.open ? 'Offen (gehostet)' : 'Cloud']],
+      tip: { title: m.name, lines: [['Watcher-Index', num(rad(m), 1)], ['Preis (3:1 gemischt)', `${usd(m.price.blended)} / 1 Mio. Token`], ['Eingabe / Ausgabe', `${usd(m.price.in)} / ${usd(m.price.out)}`], ['Typ', m.open ? 'Offen (gehostet)' : 'Cloud']],
       },
-    })), { xlog: true, frontier: true, xLabel: 'Preis je 1 Mio. Token (USD, 3:1 Eingabe:Ausgabe, logarithmisch) – weiter links ist günstiger', yLabel: 'Radar-Index', xfmt: (v) => `$${v >= 1 ? v : v}`, onClick: (p) => go(`#/modell/${p.id}`), aria: 'Intelligenz gegen Preis' });
+    })), { xlog: true, frontier: true, xLabel: 'Preis je 1 Mio. Token (USD, 3:1 Eingabe:Ausgabe, logarithmisch) – weiter links ist günstiger', yLabel: 'Watcher-Index', xfmt: (v) => `$${v >= 1 ? v : v}`, onClick: (p) => go(`#/modell/${p.id}`), aria: 'Intelligenz gegen Preis' });
     root.append(card('Intelligenz gegen Preis', 'Oben links ist ideal: klug und günstig. Die gestrichelte Linie verbindet die jeweils besten Angebote.', null, scHost,
       el('div', { class: 'legend' }, el('span', null, el('i', { style: { background: 'var(--cloud)' } }), 'Cloud'), el('span', null, el('i', { style: { background: 'var(--open)' } }), 'Offene Gewichte (über Anbieter gehostet)'), el('span', null, 'Punktgröße: Kontextlänge'))));
 
@@ -242,34 +242,38 @@
     const hwRows = [...HW].sort((a, b) => a.usableGb - b.usableGb).map((h) => {
       const m = best(pool.filter((x) => x.open && fits(x, h)));
       return { id: m?.id, label: h.name.replace(/ \(.*\)/, ''), sub: m ? `${m.name} (${num(fit(m, h).need, 0)} GB, ca. ${num(fit(m, h).tps, 0)} Tok/s)` : 'kein bewertetes Modell passt', value: m ? Math.max(rad(m), 0.01) : 0, color: m ? 'var(--accent)' : 'var(--line)',
-        tip: m ? { title: m.name, lines: [['Hardware', h.name], ['Radar-Index', num(rad(m), 1)], ['Speicherbedarf', `${num(fit(m, h).need, 1)} GB`], ['Geschätztes Tempo', `${num(fit(m, h).tps, 0)} Tok/s`]] } : null };
+        tip: m ? { title: m.name, lines: [['Hardware', h.name], ['Watcher-Index', num(rad(m), 1)], ['Speicherbedarf', `${num(fit(m, h).need, 1)} GB`], ['Geschätztes Tempo', `${num(fit(m, h).tps, 0)} Tok/s`]] } : null };
     });
     Charts.bars(hwHost, hwRows, { max: bestCloud ? Math.ceil(rad(bestCloud) / 5) * 5 : undefined, fmt: (v) => (v > 0 ? num(v, 1) : '–'), labelW: 290, rowH: 40, onClick: (r) => r.id && go(`#/modell/${r.id}`), aria: 'Bestes lokales Modell je Hardware' });
     root.append(card('Was bringt welche Hardware?', `Bestes offenes Modell, das bei ${state.quant.toUpperCase()}-Quantisierung vollständig in den Speicher passt. Zur Orientierung: das beste Cloud-Modell erreicht ${bestCloud ? num(rad(bestCloud), 1) : '–'}.`, null, hwHost,
       el('div', { class: 'note' }, 'Tempo und Speicher sind Schätzungen aus Parameterzahl und Speicherbandbreite – reale Werte hängen von Programm, Kontextlänge und Treiber ab.')));
 
     /* Neu */
-    const newest = [...M].filter((m) => m.release && m.scores.radar != null).sort((a, b) => b.release.localeCompare(a.release)).slice(0, 8);
-    root.append(card('Neu im Radar', 'Zuletzt veröffentlichte Modelle', null,
+    const newest = [...M].filter((m) => m.release && m.scores.watcher != null).sort((a, b) => b.release.localeCompare(a.release)).slice(0, 8);
+    root.append(card('Neu hinzugekommen', 'Zuletzt veröffentlichte Modelle', null,
       el('div', { class: 'grid g4' }, newest.map((m) => el('a', { class: 'card', href: `#/modell/${m.id}`, style: { color: 'inherit', boxShadow: 'none', textDecoration: 'none' } },
         el('div', { class: 'chips', style: { marginTop: 0 } }, typeBadge(m), badge(fdate(m.release))),
         el('h3', { style: { marginTop: '8px' } }, m.name), el('div', { class: 'muted small' }, m.org),
-        el('div', { style: { marginTop: '8px', fontSize: '20px', fontWeight: 700 } }, m.scores.radar != null ? num(rad(m), 1) : '–'))))));
+        el('div', { style: { marginTop: '8px', fontSize: '20px', fontWeight: 700 } }, m.scores.watcher != null ? num(rad(m), 1) : '–'))))));
     return root;
   }
 
   /* Modelle (Tabelle) */
-  const tblState = { q: '', type: 'all', org: '', cols: 'standard', sort: 'radar', dir: -1, onlyScored: true, fitOnly: false };
+  const tblState = { q: '', type: 'all', org: '', cols: 'standard', sort: 'watcher', dir: -1, onlyScored: true, fitOnly: false };
   const COLSETS = {
-    standard: ['radar', 'aa_ii', 'arena_text', 'eci', 'price', 'context', 'release', 'local'],
-    benchmarks: ['radar', 'gpqa', 'hle', 'swe_verified', 'terminal_bench', 'arc_agi2', 'frontiermath', 'simplebench', 'scicode', 'apex_agents'],
-    arena: ['arena_text', 'arena_coding', 'arena_math', 'arena_hard', 'arena_creative', 'arena_instruction', 'arena_long', 'arena_multiturn', 'arena_german'],
-    branchen: ['aa_ii', 'aa_finance', 'aa_strategy', 'aa_legal', 'aa_health', 'aa_engineering', 'aa_economics', 'aa_openness'],
+    standard: ['watcher', 'aa_ii', 'arena_text', 'eci', 'vals_index', 'price', 'context', 'release', 'local'],
+    benchmarks: ['watcher', 'gpqa', 'hle', 'simpleqa', 'aime', 'frontiermath', 'frontiermath_t4', 'proofbench', 'critpt', 'arc_agi2', 'simplebench', 'enigmaeval', 'chess', 'fictionlive'],
+    coding: ['watcher_coding', 'swe_verified', 'swe_rebench', 'terminal_bench', 'deepswe', 'frontierswe', 'frontiercode', 'cursorbench', 'gso', 'mirrorcode', 'scicode', 'arena_coding', 'arena_webdev', 'arena_agent_code'],
+    agenten: ['arena_agent', 'arena_agent_work', 'osworld2', 'gdpval', 'rli', 'apex_agents', 'deepresearch', 'vending', 'balrog', 'cybench', 'metr_horizon', 'posttrainbench'],
+    arena: ['arena_text', 'arena_coding', 'arena_math', 'arena_hard', 'arena_creative', 'arena_instruction', 'arena_long', 'arena_multiturn', 'arena_expert'],
+    sprachen: ['arena_german', 'arena_english', 'arena_non_english', 'arena_french', 'arena_spanish', 'arena_russian', 'arena_polish', 'arena_chinese'],
+    arena2: ['arena_webdev', 'arena_vision', 'arena_search', 'arena_document', 'arena_factual', 'arena_agent', 'arena_agent_work', 'arena_agent_code', 'arena_agent_chat', 'eq_elo'],
+    branchen: ['aa_ii', 'aa_finance', 'aa_strategy', 'aa_legal', 'aa_health', 'aa_engineering', 'aa_economics', 'aa_openness', 'arena_ind_business', 'arena_ind_legal', 'arena_ind_medicine', 'arena_ind_science', 'arena_ind_software', 'arena_ind_media', 'arena_ind_writing'],
     design: ['design_website', 'design_uicomponent', 'design_gamedev', 'design_3d', 'design_fullstack', 'design_androidnative'],
     preis: ['price_in', 'price_out', 'price', 'price_cache', 'context', 'maxOutput', 'speed'],
-    lokal: ['radar', 'params', 'active', 'q4', 'q8', 'bf16', 'fit', 'tps', 'ollama', 'license'],
+    lokal: ['watcher', 'params', 'active', 'q4', 'q8', 'bf16', 'fit', 'tps', 'ollama', 'license'],
   };
-  const COLSET_LABEL = { standard: 'Standard', benchmarks: 'Benchmarks', arena: 'Arena (LMArena)', branchen: 'Fachgebiete (AA)', design: 'Design', preis: 'Preis & Technik', lokal: 'Lokal' };
+  const COLSET_LABEL = { standard: 'Standard', benchmarks: 'Wissen & Denken', coding: 'Coding', agenten: 'Agenten & Arbeit', arena: 'Arena (LMArena)', sprachen: 'Sprachen (LMArena)', arena2: 'Weitere Arenen & EQ', branchen: 'Fachgebiete', design: 'Design', preis: 'Preis & Technik', lokal: 'Lokal' };
   const SPECIAL = {
     price: { label: 'Preis 3:1', get: (m) => m.price?.blended, show: (v) => usd(v), title: 'USD je 1 Mio. Token, gemischt 3 Teile Eingabe : 1 Teil Ausgabe', asc: true },
     price_in: { label: 'Eingabe', get: (m) => m.price?.in, show: (v) => usd(v), asc: true, title: 'USD je 1 Mio. Eingabe-Token' },
@@ -305,7 +309,7 @@
       if (tblState.type === 'cloud') list = list.filter((m) => !m.open);
       if (tblState.type === 'open') list = list.filter((m) => m.open);
       if (tblState.fitOnly) list = list.filter((m) => m.open && fits(m));
-      if (tblState.onlyScored) list = list.filter((m) => m.scores.radar != null);
+      if (tblState.onlyScored) list = list.filter((m) => m.scores.watcher != null);
       const cols = COLSETS[tblState.cols].map(colDef);
       const sortCol = cols.find((c) => c.id === tblState.sort) || cols[0];
       list.sort((a, b) => {
@@ -318,7 +322,7 @@
         return (va - vb) * tblState.dir;
       });
       count.textContent = `${num(list.length)} von ${num(M.length)} Modellen`;
-      const maxRad = Math.max(...M.map((m) => m.scores.radar ?? 0));
+      const maxRad = Math.max(...M.map((m) => m.scores.watcher ?? 0));
       const head = el('tr', null,
         el('th', null, '#'),
         el('th', { class: 'l sticky' }, 'Modell'),
@@ -336,7 +340,7 @@
         cols.map((c) => {
           const v = c.get(m);
           if (v == null) return el('td', { class: 'na' }, '–');
-          if (c.id === 'radar' || c.id === 'radar_coding') {
+          if (c.id === 'watcher' || c.id === 'watcher_coding') {
             const n = m.composite[c.id] ?? 1;
             return el('td', null, el('span', { class: 'cellbar', title: `Aus ${n} Quelle${n > 1 ? 'n' : ''}${n < 2 ? ' – geringe Aussagekraft' : ''}` },
               el('span', { class: 'b', style: { width: `${Math.max(2, (v / maxRad) * 70)}px`, '--c': typeColor(m), opacity: n < 2 ? 0.45 : 0.9 } }), el('b', null, `${n < 2 ? '≈' : ''}${num(v, 1)}`)));
@@ -350,7 +354,7 @@
       seg([['all', 'Alle'], ['cloud', 'Cloud'], ['open', 'Offen']], tblState.type, (v) => { tblState.type = v; go('#/modelle'); }),
       el('select', { 'aria-label': 'Anbieter', onchange: (e) => { tblState.org = e.target.value; draw(); } }, el('option', { value: '' }, 'Alle Anbieter'), orgs.map((o) => el('option', { value: o, selected: o === tblState.org }, o))),
       el('select', { 'aria-label': 'Spalten', onchange: (e) => { tblState.cols = e.target.value; tblState.sort = COLSETS[tblState.cols][0]; tblState.dir = -1; draw(); } }, Object.entries(COLSET_LABEL).map(([k, v]) => el('option', { value: k, selected: k === tblState.cols }, `Spalten: ${v}`))),
-      el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: tblState.onlyScored, onchange: (e) => { tblState.onlyScored = e.target.checked; draw(); } }), 'nur mit Radar-Index'),
+      el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: tblState.onlyScored, onchange: (e) => { tblState.onlyScored = e.target.checked; draw(); } }), 'nur mit Watcher-Index'),
       el('label', { class: 'chk', title: 'Zeigt nur offene Modelle, die in „Meine Hardware“ passen' }, el('input', { type: 'checkbox', checked: tblState.fitOnly, onchange: (e) => { tblState.fitOnly = e.target.checked; draw(); } }), 'läuft auf meiner Hardware'),
       count,
     ), tableHost);
@@ -360,10 +364,14 @@
 
   /* Modell-Detail */
   const GROUPS = [
-    ['composite', 'Radar (berechnet)'],
+    ['composite', 'LLMwatcher (berechnet)'],
     ['index', 'Artificial Analysis'],
     ['arena', 'LMArena (Text)'],
+    ['arena2', 'LMArena (weitere Arenen)'],
+    ['vals', 'Vals Index'],
     ['bench', 'Epoch AI & Benchmarks'],
+    ['rebench', 'SWE-rebench'],
+    ['eqbench', 'EQ-Bench 4'],
     ['design', 'Design Arena'],
   ];
   function copyBtn(text) {
@@ -388,7 +396,7 @@
     const chips = el('div', { class: 'chips' }, typeBadge(m), badge(m.org), m.release ? badge(`seit ${fdate(m.release)}`) : null,
       m.open && m.licenseKind ? badge(`Lizenz: ${m.license || 'unbekannt'}`, m.licenseKind === 'permissiv' ? 'open' : 'warn', m.licenseKind === 'permissiv' ? 'Uneingeschränkt nutzbar' : 'Eigene Lizenz mit Auflagen prüfen') : null,
       m.caps?.reasoning ? badge('Denkmodus') : null, m.caps?.tools ? badge('Werkzeuge') : null, m.caps?.vision ? badge('Bilder') : null,
-      (m.composite.radar ?? 0) === 1 ? badge('Radar nur aus 1 Quelle', 'warn', 'Geringe Aussagekraft') : null);
+      (m.composite.watcher ?? 0) === 1 ? badge('Watcher nur aus 1 Quelle', 'warn', 'Geringe Aussagekraft') : null);
     root.append(el('div', { class: 'detail-head' },
       el('div', null, el('div', { class: 'eyebrow' }, el('a', { href: '#/modelle' }, '← Modelle')), el('h1', null, m.name), chips),
       el('div', { class: 'tools', style: { margin: 0 } }, el('a', { class: 'btn primary', href: `#/vergleich/${m.id}` }, 'Vergleichen'))));
@@ -396,8 +404,8 @@
     const facts = el('div', { class: 'facts' });
     const fact = (k, v) => (v != null && v !== '–' ? el('div', { class: 'fact' }, el('div', { class: 'k' }, k), el('div', { class: 'v' }, v)) : null);
     facts.append(...[
-      fact('Radar-Index', m.scores.radar != null ? `${num(m.scores.radar, 1)} (Rang ${rankIn('radar', m.scores.radar)} von ${metricVals('radar').length})` : null),
-      fact('Radar-Coding', m.scores.radar_coding != null ? `${num(m.scores.radar_coding, 1)}` : null),
+      fact('Watcher-Index', m.scores.watcher != null ? `${num(m.scores.watcher, 1)} (Rang ${rankIn('watcher', m.scores.watcher)} von ${metricVals('watcher').length})` : null),
+      fact('Watcher-Coding', m.scores.watcher_coding != null ? `${num(m.scores.watcher_coding, 1)}` : null),
       fact('Preis (3:1)', m.price ? `${usd(m.price.blended)} / 1 Mio.` : null),
       fact('Eingabe / Ausgabe', m.price ? `${usd(m.price.in)} / ${usd(m.price.out)}` : null),
       fact('Günstigster Anbieter', m.price?.provider ?? null),
@@ -425,11 +433,11 @@
       }
     }
     if (Object.keys(m.scores).length === 0) scoreCard.append(el('div', { class: 'empty' }, 'Keine Messwerte vorhanden.'));
-    if (m.composite.radar) {
-      const nz = R.calibration.normalization.radar;
-      const used = ['aa_ii', 'arena_text', 'eci'].filter((c) => m.scores[c] != null).length >= 2 ? ['aa_ii', 'arena_text', 'eci'] : ['aa_ii', 'arena_text', 'eci', 'gpqa', 'simplebench', 'scicode'];
+    if (m.composite.watcher) {
+      const nz = R.calibration.normalization.watcher;
+      const used = ['aa_ii', 'arena_text', 'eci', 'vals_index'].filter((c) => m.scores[c] != null).length >= 2 ? ['aa_ii', 'arena_text', 'eci', 'vals_index'] : ['aa_ii', 'arena_text', 'eci', 'vals_index', 'gpqa', 'simplebench', 'scicode'];
       const parts = used.filter((c) => m.scores[c] != null && R.calibration.components[c]).map((c) => `${MET[c].short} ${fmtMetric(c, m.scores[c])} → ${num(R.calibration.components[c].offset + R.calibration.components[c].scale * m.scores[c], 1)}`);
-      scoreCard.append(el('div', { class: 'note', style: { marginTop: '14px' } }, `Radar-Index: Teilwerte auf die ${MET[R.calibration.reference]?.short || 'Referenz'}-Skala umgerechnet (${parts.join(' · ')}), gemittelt und auf 0 bis 100 skaliert (0 = ${num(nz.lo, 1)}, 100 = ${num(nz.hi, 1)} auf dieser Skala).`));
+      scoreCard.append(el('div', { class: 'note', style: { marginTop: '14px' } }, `Watcher-Index: Teilwerte auf die ${MET[R.calibration.reference]?.short || 'Referenz'}-Skala umgerechnet (${parts.join(' · ')}), gemittelt und auf 0 bis 100 skaliert (0 = ${num(nz.lo, 1)}, 100 = ${num(nz.hi, 1)} auf dieser Skala).`));
     }
     root.append(scoreCard);
 
@@ -488,20 +496,20 @@
       el('p', { class: 'muted small', style: { margin: '10px 0 0' } }, `Nutzbarer Speicher: ${num(hw.usableGb, 0)} GB von ${num(hw.memGb, 0)} GB · Bandbreite ${num(hw.bwGbs)} GB/s · Annahme: ${num(LM.efficiency * 100, 0)} % der Bandbreite nutzbar, ${num(LM.overheadGb, 1)} GB Zusatzspeicher für Kontext.`));
     root.append(setup);
 
-    const runnable = M.filter((m) => m.open && m.scores.radar != null && fits(m, hw, state.quant)).sort((a, b) => rad(b) - rad(a));
+    const runnable = M.filter((m) => m.open && m.scores.watcher != null && fits(m, hw, state.quant)).sort((a, b) => rad(b) - rad(a));
     const bestLocal = best(runnable.filter(rankable)) || runnable[0];
     const pct = bestLocal && bestCloud ? rad(bestCloud) - rad(bestLocal) : null;
 
     root.append(el('div', { class: 'grid g3' },
-      el('div', { class: 'card kpi', style: { '--kpi': 'var(--accent)' } }, el('span', { class: 'lab' }, 'Bestes lokales Modell'), bestLocal ? el('a', { class: 'val', href: `#/modell/${bestLocal.id}` }, bestLocal.name) : el('span', { class: 'val' }, 'Keines passt'), el('span', { class: 'sub' }, bestLocal ? `Radar ${num(rad(bestLocal), 1)} · ca. ${num(fit(bestLocal, hw).tps, 0)} Tok/s` : 'Wählen Sie mehr Speicher oder Q4.')),
-      el('div', { class: 'card kpi', style: { '--kpi': 'var(--cloud)' } }, el('span', { class: 'lab' }, 'Beste Cloud-Spitze'), bestCloud ? el('a', { class: 'val', href: `#/modell/${bestCloud.id}` }, bestCloud.name) : null, el('span', { class: 'sub' }, bestCloud ? `Radar ${num(rad(bestCloud), 1)}` : '')),
-      el('div', { class: 'card kpi', style: { '--kpi': 'var(--warn)' } }, el('span', { class: 'lab' }, 'Abstand zur Cloud-Spitze'), el('span', { class: 'num' }, pct == null ? '–' : `−${num(pct, 0)}`), el('span', { class: 'sub' }, 'Radar-Punkte (Skala 0 bis 100)'))));
+      el('div', { class: 'card kpi', style: { '--kpi': 'var(--accent)' } }, el('span', { class: 'lab' }, 'Bestes lokales Modell'), bestLocal ? el('a', { class: 'val', href: `#/modell/${bestLocal.id}` }, bestLocal.name) : el('span', { class: 'val' }, 'Keines passt'), el('span', { class: 'sub' }, bestLocal ? `Watcher ${num(rad(bestLocal), 1)} · ca. ${num(fit(bestLocal, hw).tps, 0)} Tok/s` : 'Wählen Sie mehr Speicher oder Q4.')),
+      el('div', { class: 'card kpi', style: { '--kpi': 'var(--cloud)' } }, el('span', { class: 'lab' }, 'Beste Cloud-Spitze'), bestCloud ? el('a', { class: 'val', href: `#/modell/${bestCloud.id}` }, bestCloud.name) : null, el('span', { class: 'sub' }, bestCloud ? `Watcher ${num(rad(bestCloud), 1)}` : '')),
+      el('div', { class: 'card kpi', style: { '--kpi': 'var(--warn)' } }, el('span', { class: 'lab' }, 'Abstand zur Cloud-Spitze'), el('span', { class: 'num' }, pct == null ? '–' : `−${num(pct, 0)}`), el('span', { class: 'sub' }, 'Index-Punkte (Skala 0 bis 100)'))));
 
     /* Liste */
     const listHost = el('div', { class: 'chart' });
     Charts.bars(listHost, runnable.slice(0, 14).map((m) => {
       const f = fit(m, hw, state.quant);
-      return { id: m.id, label: m.name, sub: `${m.org} · ${num(f.need, 0)} GB · ca. ${num(f.tps, 0)} Tok/s`, value: rad(m), color: 'var(--open)', tip: { title: m.name, lines: [['Radar-Index', num(rad(m), 1)], ['Speicher', `${num(f.need, 1)} GB`], ['Tempo (Schätzung)', `${num(f.tps, 0)} Tok/s`], ['Lizenz', m.license || '–']] } };
+      return { id: m.id, label: m.name, sub: `${m.org} · ${num(f.need, 0)} GB · ca. ${num(f.tps, 0)} Tok/s`, value: rad(m), color: 'var(--open)', tip: { title: m.name, lines: [['Watcher-Index', num(rad(m), 1)], ['Speicher', `${num(f.need, 1)} GB`], ['Tempo (Schätzung)', `${num(f.tps, 0)} Tok/s`], ['Lizenz', m.license || '–']] } };
     }), { max: bestCloud ? Math.ceil(rad(bestCloud) / 5) * 5 : undefined, fmt: (v) => num(v, 1), onClick: (r) => go(`#/modell/${r.id}`), aria: 'Lokal lauffähige Modelle' });
     root.append(card(`Läuft auf „${hw.name}“`, `${num(runnable.length)} bewertete offene Modelle passen vollständig in den Speicher (${state.quant.toUpperCase()}). Die Skala endet am Wert der Cloud-Spitze.`, null, listHost));
 
@@ -528,14 +536,14 @@
       out.append(
         el('div', { class: 'card kpi', style: { '--kpi': 'var(--cloud)' } }, el('span', { class: 'lab' }, `Cloud: ${cm.name}`), el('span', { class: 'num' }, `${num(cloudMonth, 2)} €`), el('span', { class: 'sub' }, `pro Monat · ${num(cloudBlended, 2)} € je 1 Mio. Token (3:1) · Ausgabe allein ${num(cloudOut, 2)} €`)),
         el('div', { class: 'card kpi', style: { '--kpi': 'var(--open)' } }, el('span', { class: 'lab' }, `Lokal: ${lm.name}`), el('span', { class: 'num' }, `${num(localMonth, 2)} €`), el('span', { class: 'sub' }, `pro Monat · Strom ${num(localPerM, 2)} € je 1 Mio. erzeugte Token (${num(kwhPerM, 2)} kWh)${lokalState.price > 0 ? ' · inkl. Abschreibung' : ''}`)),
-        el('div', { class: 'card kpi', style: { '--kpi': diff >= 0 ? 'var(--accent)' : 'var(--warn)' } }, el('span', { class: 'lab' }, diff >= 0 ? 'Ersparnis lokal' : 'Mehrkosten lokal'), el('span', { class: 'num' }, `${num(Math.abs(diff), 2)} €`), el('span', { class: 'sub' }, `pro Monat · Qualitätsabstand: Radar ${num(rad(lm), 1)} gegen ${num(rad(cm), 1)}`)),
+        el('div', { class: 'card kpi', style: { '--kpi': diff >= 0 ? 'var(--accent)' : 'var(--warn)' } }, el('span', { class: 'lab' }, diff >= 0 ? 'Ersparnis lokal' : 'Mehrkosten lokal'), el('span', { class: 'num' }, `${num(Math.abs(diff), 2)} €`), el('span', { class: 'sub' }, `pro Monat · Qualitätsabstand: Watcher ${num(rad(lm), 1)} gegen ${num(rad(cm), 1)}`)),
       );
     }
     const numIn = (label, key, props = {}) => el('label', null, label, el('input', { type: 'number', ...props, value: lokalState[key], oninput: (e) => { lokalState[key] = Number(e.target.value) || 0; debounceRender(); } }));
     root.append(card('Kosten: Strom gegen Cloud-Preis', 'Vereinfachte Rechnung: Der lokale Preis ist der Strom für die erzeugten Token (Volllast, ohne Leerlauf). Die Cloud wird mit dem gemischten Preis 3:1 gerechnet.', null,
       el('div', { class: 'form-row' },
-        el('label', null, 'Cloud-Modell', el('select', { onchange: (e) => { lokalState.cloudId = e.target.value; render(); } }, cloudList.map((m) => el('option', { value: m.id, selected: m.id === lokalState.cloudId }, `${m.name} (Radar ${num(rad(m), 1)})`)))),
-        el('label', null, 'Lokales Modell', el('select', { onchange: (e) => { lokalState.localId = e.target.value; render(); } }, localList.slice(0, 40).map((m) => el('option', { value: m.id, selected: m.id === lokalState.localId }, `${m.name} (Radar ${num(rad(m), 1)})`)))),
+        el('label', null, 'Cloud-Modell', el('select', { onchange: (e) => { lokalState.cloudId = e.target.value; render(); } }, cloudList.map((m) => el('option', { value: m.id, selected: m.id === lokalState.cloudId }, `${m.name} (Watcher ${num(rad(m), 1)})`)))),
+        el('label', null, 'Lokales Modell', el('select', { onchange: (e) => { lokalState.localId = e.target.value; render(); } }, localList.slice(0, 40).map((m) => el('option', { value: m.id, selected: m.id === lokalState.localId }, `${m.name} (Watcher ${num(rad(m), 1)})`)))),
         numIn('Token pro Monat (Mio.)', 'mtok', { min: 0, step: 5 }),
         numIn('Strompreis (€/kWh)', 'kwh', { min: 0, step: 0.01 }),
         numIn('1 USD in €', 'usd', { min: 0, step: 0.01 }),
@@ -566,7 +574,7 @@
     const root = el('div', { class: 'stack' });
     const ids = (arg || '').split(',').filter((x) => byId.has(x)).slice(0, 4);
     root.append(pageHead('Gegenüberstellung', 'Modelle vergleichen', 'Bis zu vier Modelle nebeneinander: Netzdiagramm und alle Kennzahlen.'));
-    const dl = el('datalist', { id: 'cmpList' }, M.filter((m) => m.scores.radar != null).map((m) => el('option', { value: m.name })));
+    const dl = el('datalist', { id: 'cmpList' }, M.filter((m) => m.scores.watcher != null).map((m) => el('option', { value: m.name })));
     const input = el('input', { type: 'text', list: 'cmpList', placeholder: ids.length >= 4 ? 'Maximal vier Modelle' : 'Modell hinzufügen …', 'aria-label': 'Modell hinzufügen', disabled: ids.length >= 4,
       onchange: (e) => {
         const m = M.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase());
@@ -588,17 +596,17 @@
     const pMin = Math.min(...prices);
     const pMax = Math.max(...prices);
     const axes = [
-      ['Radar', (m) => m.scores.radar != null && m.scores.radar / maxOf('radar')],
+      ['Watcher', (m) => m.scores.watcher != null && m.scores.watcher / maxOf('watcher')],
       ['AA Index', (m) => m.scores.aa_ii != null && m.scores.aa_ii / maxOf('aa_ii')],
       ['Arena', (m) => m.scores.arena_text != null && (m.scores.arena_text - 1000) / (maxOf('arena_text') - 1000)],
       ['Epoch ECI', (m) => m.scores.eci != null && (m.scores.eci - 100) / (maxOf('eci') - 100)],
-      ['Coding', (m) => m.scores.radar_coding != null && m.scores.radar_coding / maxOf('radar_coding')],
+      ['Coding', (m) => m.scores.watcher_coding != null && m.scores.watcher_coding / maxOf('watcher_coding')],
       ['Wissen (GPQA)', (m) => m.scores.gpqa != null && m.scores.gpqa / maxOf('gpqa')],
       ['Günstig', (m) => (m.price?.blended > 0 ? 1 - (Math.log(m.price.blended) - Math.log(pMin)) / (Math.log(pMax) - Math.log(pMin)) : false)],
       ['Kontext', (m) => (m.context ? Math.log10(m.context) / Math.log10(Math.max(...M.map((x) => x.context || 1))) : false)],
     ];
     const rHost = el('div', { class: 'chart', style: { maxWidth: '560px', margin: '0 auto' } });
-    Charts.radar(rHost, axes.map((a) => a[0]), models.map((m, i) => ({ name: m.name, color: CMP_COLORS[i], values: axes.map(([, f]) => { const v = f(m); return v === false ? null : Math.max(0.02, Math.min(1, v)); }) })));
+    Charts.spider(rHost, axes.map((a) => a[0]), models.map((m, i) => ({ name: m.name, color: CMP_COLORS[i], values: axes.map(([, f]) => { const v = f(m); return v === false ? null : Math.max(0.02, Math.min(1, v)); }) })));
     root.append(card('Profil', 'Jede Achse ist auf das beste Modell der Kennzahl skaliert (Preis und Kontext logarithmisch). Fehlende Werte erscheinen im Mittelpunkt.', null, rHost));
 
     const tbl = el('table', { class: 't' });
@@ -609,7 +617,7 @@
     row('Typ', models.map((m) => (m.open ? 'Offen' : 'Cloud')), -1);
     row('Anbieter', models.map((m) => m.org), -1);
     row('Veröffentlicht', models.map((m) => fdate(m.release)), -1);
-    for (const id of ['radar', 'radar_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified', 'terminal_bench', 'arc_agi2', 'frontiermath']) {
+    for (const id of ['watcher', 'watcher_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified', 'terminal_bench', 'arc_agi2', 'frontiermath']) {
       const vals = models.map((m) => m.scores[id]);
       if (vals.every((v) => v == null)) continue;
       row(MET[id].label, vals.map((v) => fmtMetric(id, v)), bestIndex(vals));
@@ -628,7 +636,7 @@
   function quellenView() {
     setTitle('Quellen & Methode');
     const root = el('div', { class: 'stack' });
-    root.append(pageHead('Transparenz', 'Quellen & Methode', 'Woher die Zahlen kommen, wie alt sie sind und wie der Radar-Index entsteht.'));
+    root.append(pageHead('Transparenz', 'Quellen & Methode', 'Woher die Zahlen kommen, wie alt sie sind und wie der Watcher-Index entsteht.'));
     const list = card('Verwendete Quellen', `Zuletzt aktualisiert: ${fdate(R.generatedAt)}`);
     for (const s of R.sources) {
       list.append(el('div', { class: 'src' },
@@ -641,9 +649,9 @@
     root.append(rej);
 
     const comp = Object.entries(R.calibration.components).map(([k, v]) => el('tr', null, el('td', { class: 'l', style: { textAlign: 'left' } }, MET[k]?.label || k), el('td', null, num(v.n)), el('td', null, num(v.scale, 3)), el('td', null, num(v.offset, 1))));
-    root.append(card('So entsteht der Radar-Index', null, null,
+    root.append(card('So entsteht der Watcher-Index', null, null,
       el('div', { class: 'stack' },
-          el('p', { class: 'muted', style: { margin: 0 } }, `Jedes Portal misst auf einer eigenen Skala (Elo, Prozent, Index). Radar rechnet die Werte per linearer Angleichung auf die Skala des ${MET[R.calibration.reference]?.label || 'Referenzwerts'} um (gleicher Mittelwert und gleiche Streuung auf den gemeinsamen Modellen, mindestens 12) und mittelt die verfügbaren Teilwerte aus Intelligence Index, LMArena-Elo und Epoch ECI. Hat ein Modell weniger als zwei dieser Werte, kommen GPQA, SimpleBench und SciCode (Epoch AI) dazu. Danach wird auf 0 bis 100 skaliert: 100 = bestes bewertetes Modell, 0 = unteres Ende (5. Perzentil; ${num(R.calibration.normalization.radar.lo, 1)} bis ${num(R.calibration.normalization.radar.hi, 1)} auf der Referenzskala). „Radar-Coding“ nutzt LMArena Coding, SWE-bench Verified, Terminal-Bench und DeepSWE. Gibt es nur einen Teilwert, wird der Wert mit ≈ markiert und nicht in „Bestes Modell“-Auswertungen berücksichtigt. Bei mehreren Varianten (z. B. Denkaufwand „High“ und „Max“) zählt der beste gemeldete Wert. Da die Skala bei jeder Aktualisierung neu auf das beste Modell bezogen wird, sind Werte nur innerhalb eines Datenstands vergleichbar.`),
+          el('p', { class: 'muted', style: { margin: 0 } }, `Jedes Portal misst auf einer eigenen Skala (Elo, Prozent, Index). LLMwatcher rechnet die Werte per linearer Angleichung auf die Skala des ${MET[R.calibration.reference]?.label || 'Referenzwerts'} um (gleicher Mittelwert und gleiche Streuung auf den gemeinsamen Modellen, mindestens 12) und mittelt die verfügbaren Teilwerte aus Intelligence Index, LMArena-Elo und Epoch ECI. Hat ein Modell weniger als zwei dieser Werte, kommen GPQA, SimpleBench und SciCode (Epoch AI) dazu. Danach wird auf 0 bis 100 skaliert: 100 = bestes bewertetes Modell, 0 = unteres Ende (5. Perzentil; ${num(R.calibration.normalization.watcher.lo, 1)} bis ${num(R.calibration.normalization.watcher.hi, 1)} auf der Referenzskala). „Watcher-Coding“ nutzt LMArena Coding, SWE-bench Verified, Terminal-Bench und DeepSWE. Gibt es nur einen Teilwert, wird der Wert mit ≈ markiert und nicht in „Bestes Modell“-Auswertungen berücksichtigt. Bei mehreren Varianten (z. B. Denkaufwand „High“ und „Max“) zählt der beste gemeldete Wert. Da die Skala bei jeder Aktualisierung neu auf das beste Modell bezogen wird, sind Werte nur innerhalb eines Datenstands vergleichbar.`),
         el('div', { class: 'tbl-wrap' }, el('table', { class: 't' }, el('thead', null, el('tr', null, el('th', { class: 'l' }, 'Teilwert'), el('th', null, 'gemeinsame Modelle'), el('th', null, 'Faktor'), el('th', null, 'Versatz'))), el('tbody', null, comp))),
       )));
     root.append(card('So werden lokale Werte geschätzt', null, null, el('div', { class: 'stack' },
@@ -702,6 +710,9 @@
       el('a', { href: 'https://lmarena.ai/', target: '_blank', rel: 'noopener noreferrer' }, 'LMArena'), ', ',
       el('a', { href: 'https://epoch.ai/benchmarks', target: '_blank', rel: 'noopener noreferrer' }, 'Epoch AI'), ' (CC BY 4.0), ',
       el('a', { href: 'https://www.designarena.ai/', target: '_blank', rel: 'noopener noreferrer' }, 'Design Arena'), ', ',
+      el('a', { href: 'https://swe-rebench.com/', target: '_blank', rel: 'noopener noreferrer' }, 'SWE-rebench'), ', ',
+      el('a', { href: 'https://eqbench.com/', target: '_blank', rel: 'noopener noreferrer' }, 'EQ-Bench'), ', ',
+      el('a', { href: 'https://www.vals.ai/', target: '_blank', rel: 'noopener noreferrer' }, 'Vals AI'), ', ',
       el('a', { href: 'https://huggingface.co/', target: '_blank', rel: 'noopener noreferrer' }, 'Hugging Face'), ', ',
       el('a', { href: 'https://ollama.com/library', target: '_blank', rel: 'noopener noreferrer' }, 'Ollama'), '.');
     window.addEventListener('hashchange', render);

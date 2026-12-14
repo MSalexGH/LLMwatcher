@@ -1,11 +1,11 @@
-# LLMRadar - alles pruefen und die APK bauen (15.10.2026).
+# LLMwatcher - alles pruefen und die APK bauen (15.10.2026).
 # Start am einfachsten per Doppelklick auf "Pruefen-und-Bauen.cmd".
 # Nutzt das vorhandene build-android.ps1 (Werkzeuge unter
 # %LOCALAPPDATA%\AndroidAppTools) und schreibt ein Protokoll nach
 # Ergebnisse\build-log.txt.
 #
 # Ablauf: 1 Pakete laden (Internet) - 2 Code-Analyse - 3 automatische Tests
-#         - 4 APK bauen und nach Ergebnisse\LLMRadar-<Version>-android.apk kopieren.
+#         - 4 APK bauen und nach Ergebnisse\LLMwatcher-<Version>-android.apk kopieren.
 # Bei einem Fehler wird abgebrochen; die Meldung steht im Protokoll.
 #
 # Standard: kleine ARM64-APK. -Universal baut zusaetzlich fuer ARMv7/x86_64.
@@ -23,7 +23,7 @@ try {
     if (!$line) { throw 'Version fehlt in app-src\pubspec.yaml.' }
     $version = $line.Matches[0].Groups[1].Value
     $versionCode = $line.Matches[0].Groups[2].Value
-    Write-Host "LLMRadar $version - $(Get-Date -Format 'dd.MM.yyyy HH:mm')"
+    Write-Host "LLMwatcher $version - $(Get-Date -Format 'dd.MM.yyyy HH:mm')"
 
     Write-Host '=== Schritt 1/4: Pakete laden ==='
     & $build -Mode PubGet | Out-Host
@@ -39,7 +39,7 @@ try {
     # Kleinerer Dart-Code: Symbolnamen entfernen (--obfuscate) und die Debug-Symbole
     # ausserhalb der APK ablegen; sie liegen unter Ergebnisse\Symbole (nicht in Git)
     # und werden nur gebraucht, um Absturzprotokolle zu entschluesseln.
-    $symbols = Join-Path $root "Ergebnisse\Symbole\LLMRadar-$version+$versionCode"
+    $symbols = Join-Path $root "Ergebnisse\Symbole\LLMwatcher-$version+$versionCode"
     New-Item -ItemType Directory -Force -Path $symbols | Out-Null
     $size = @('--obfuscate', "--split-debug-info=$symbols")
     if ($Universal) {
@@ -48,7 +48,7 @@ try {
         & $build -Mode BuildRelease -FlutterArgs ($size + @(
             '--target-platform=android-arm64',
             '--android-project-arg=disable-abi-filtering=true',
-            '--android-project-arg=llmradar.arm64Only=true'
+            '--android-project-arg=llmwatcher.arm64Only=true'
         )) | Out-Host
     }
 
@@ -67,7 +67,7 @@ try {
         throw 'APK enthaelt nicht ausschliesslich ARM64.'
     }
     $suffix = if ($Universal) { 'android' } else { 'android-arm64' }
-    $target = Join-Path $root "Ergebnisse\LLMRadar-$version-$suffix.apk"
+    $target = Join-Path $root "Ergebnisse\LLMwatcher-$version-$suffix.apk"
     Copy-Item -LiteralPath $apk -Destination $target -Force
     $size = (Get-Item -LiteralPath $target).Length
     $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash

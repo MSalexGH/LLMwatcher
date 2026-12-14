@@ -86,7 +86,7 @@ class RStyle extends ThemeExtension<RStyle> {
   RStyle lerp(ThemeExtension<RStyle>? other, double t) => t < 0.5 ? this : (other as RStyle? ?? this);
 }
 
-ThemeData radarTheme(Brightness brightness) {
+ThemeData watcherTheme(Brightness brightness) {
   final s = brightness == Brightness.dark ? RStyle.dark : RStyle.light;
   final scheme = ColorScheme.fromSeed(seedColor: s.accent, brightness: brightness).copyWith(
     primary: s.accent,

@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:llmradar/data/app_updates.dart';
-import 'package:llmradar/ui/app_updates.dart';
-import 'package:llmradar/ui/style.dart';
-import 'package:llmradar/version.dart';
+import 'package:llmwatcher/data/app_updates.dart';
+import 'package:llmwatcher/ui/app_updates.dart';
+import 'package:llmwatcher/ui/style.dart';
+import 'package:llmwatcher/version.dart';
 
 const _mib = 1024 * 1024;
 const _fakeToken = 'test_fake_token';
@@ -41,6 +41,13 @@ class FakeUpdates implements UpdateBridge {
   Object? checkError, downloadError, installError;
   Completer<void>? pendingDownload;
   String installResult = 'started';
+  String? nextData;
+
+  @override
+  Future<String> data() async {
+    if (nextData == null) throw PlatformException(code: 'update_not_connected', message: 'Nicht verbunden');
+    return nextData!;
+  }
 
   @override
   Stream<Map<Object?, Object?>> get progress => events.stream;
@@ -128,7 +135,7 @@ class FakeUpdates implements UpdateBridge {
 
 String lies(String pfad) => File(pfad).readAsStringSync();
 
-Widget app(Widget home) => MaterialApp(theme: radarTheme(Brightness.light), home: home);
+Widget app(Widget home) => MaterialApp(theme: watcherTheme(Brightness.light), home: home);
 
 void grosseFlaeche(WidgetTester tester, {double breite = 800, double hoehe = 3000}) {
   tester.view.physicalSize = Size(breite, hoehe);
@@ -298,9 +305,9 @@ void main() {
       messenger.setMockStreamHandler(AndroidUpdateBridge.events, null);
     });
 
-    test('Kanalnamen gehören zu LLMRadar', () {
-      expect(AndroidUpdateBridge.channel.name, 'at.alex.llmradar/updates');
-      expect(AndroidUpdateBridge.events.name, 'at.alex.llmradar/updates_progress');
+    test('Kanalnamen gehören zu LLMwatcher', () {
+      expect(AndroidUpdateBridge.channel.name, 'at.alex.llmwatcher/updates');
+      expect(AndroidUpdateBridge.events.name, 'at.alex.llmwatcher/updates_progress');
     });
 
     test('Prüfung und Einstellungen senden nur die erlaubten Argumente', () async {
@@ -712,7 +719,7 @@ void main() {
       pruefeReihenfolge(tester, [
         find.textContaining('direkt aus deinem privaten GitHub-Repository'),
         find.text('Installiert: $appVersion · Build $appBuild'),
-        find.text('Quelle: MSalexGH/LLMRadar'),
+        find.text('Quelle: MSalexGH/LLMwatcher'),
         find.text('ZUGANG EINRICHTEN'),
         find.textContaining('Fine-grained'),
         find.text('Token auf GitHub erstellen'),
@@ -757,7 +764,7 @@ void main() {
 
       pruefeReihenfolge(tester, [
         find.text('Installiert: $appVersion · Build $appBuild'),
-        find.text('Quelle: MSalexGH/LLMRadar'),
+        find.text('Quelle: MSalexGH/LLMwatcher'),
         find.text('PRÜFUNG'),
         find.byKey(const ValueKey('update-automatic')),
         find.byKey(const ValueKey('update-prereleases')),
@@ -1106,18 +1113,18 @@ void main() {
   });
 
   group('Android-Quelltext', () {
-    const kotlinPfad = 'android/app/src/main/kotlin/at/alex/llmradar/AppUpdates.kt';
+    const kotlinPfad = 'android/app/src/main/kotlin/at/alex/llmwatcher/AppUpdates.kt';
 
     test('Kanäle, Paket und Repository stimmen mit der Dart-Seite überein', () {
       final kotlin = lies(kotlinPfad);
-      expect(kotlin, contains('package at.alex.llmradar'));
+      expect(kotlin, contains('package at.alex.llmwatcher'));
       expect(kotlin, contains('class AppUpdates(private val context: Context, messenger: BinaryMessenger) : Closeable'));
       expect(kotlin, contains('MethodChannel(messenger, "${AndroidUpdateBridge.channel.name}")'));
       expect(kotlin, contains('EventChannel(messenger, "${AndroidUpdateBridge.events.name}")'));
-      expect(kotlin, contains('const val PACKAGE_NAME = "at.alex.llmradar"'));
+      expect(kotlin, contains('const val PACKAGE_NAME = "at.alex.llmwatcher"'));
       expect(kotlin, contains('"/repos/$updateRepository/'));
       expect(kotlin, contains('https://github.com/$updateRepository/releases/tag/'));
-      expect(kotlin, contains(r'Regex("^LLMRadar-${Regex.escape(version)}-android-arm64\\.apk$")'));
+      expect(kotlin, contains(r'Regex("^LLMwatcher-${Regex.escape(version)}-android-arm64\\.apk$")'));
       expect(kotlin, contains(r'Regex("^v(\\d+\\.\\d+\\.\\d+)-build(\\d+)$")'));
       expect(kotlin, contains('args["startup"] == true'));
       expect(kotlin, contains('CHECK_INTERVAL_MS = 12L * 60 * 60 * 1000'));
@@ -1191,6 +1198,9 @@ class _DefekteBruecke implements UpdateBridge {
 
   @override
   Future<Map<Object?, Object?>> check({required bool automatic, bool startup = false}) => Future.error(fehler);
+
+  @override
+  Future<String> data() => Future.error(fehler);
 
   @override
   Future<void> download(String tag) => Future.error(fehler);

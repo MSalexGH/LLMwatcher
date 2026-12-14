@@ -32,7 +32,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _refresh(AppState st) async {
     st.settings.dataUrl = url.text;
     setState(() => message = null);
-    final r = await st.repo.refresh(url.text);
+    final r = url.text.trim().isEmpty ? await st.repo.refreshPrivate(widget.updates.datenLaden) : await st.repo.refresh(url.text);
     if (!mounted) return;
     setState(() {
       message = r.message;
@@ -48,7 +48,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final repo = st.repo;
     final data = st.data;
     return Scaffold(
-      appBar: radarAppBar(context, title: 'Einstellungen'),
+      appBar: watcherAppBar(context, title: 'Einstellungen'),
       body: ListView(
         padding: bottomInset(context, top: 4),
         children: [
@@ -116,7 +116,12 @@ class _SettingsPageState extends State<SettingsPage> {
               keyboardType: TextInputType.url,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(labelText: 'Adresse der Daten (radar.json)', hintText: 'https://…', helperText: 'Leer lassen, um nur den eingebauten Stand zu verwenden.', helperMaxLines: 2),
+              decoration: const InputDecoration(
+                labelText: 'Eigene Adresse der Daten (optional)',
+                hintText: 'https://…',
+                helperText: 'Leer lassen: die Daten kommen täglich aus deinem privaten GitHub-Repository (Zugang unter „App-Updates“ einrichten).',
+                helperMaxLines: 3,
+              ),
               onChanged: (v) => set.dataUrl = v,
             ),
           ),

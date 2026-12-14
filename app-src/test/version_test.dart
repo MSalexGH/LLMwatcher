@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:llmradar/version.dart';
+import 'package:llmwatcher/version.dart';
 
 void main() {
   test('version.dart passt zu pubspec.yaml', () {

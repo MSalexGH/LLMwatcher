@@ -9,6 +9,9 @@ import { fetchEpoch } from './sources/epoch.mjs';
 import { fetchOllama } from './sources/ollama.mjs';
 import { fetchHuggingFace } from './sources/huggingface.mjs';
 import { fetchArtificialAnalysis } from './sources/artificialanalysis.mjs';
+import { fetchSweRebench } from './sources/swerebench.mjs';
+import { fetchEqBench } from './sources/eqbench.mjs';
+import { fetchVals } from './sources/vals.mjs';
 import { Merger } from './merge.mjs';
 
 const started = Date.now();
@@ -27,12 +30,15 @@ async function guarded(name, fn) {
   }
 }
 
-log('LLMRadar: Daten sammeln ...');
+log('LLMwatcher: Daten sammeln ...');
 const results = [];
 results.push(await guarded('openrouter', fetchOpenRouter));
 results.push(await guarded('aa', fetchArtificialAnalysis));
 results.push(await guarded('epoch', fetchEpoch));
 results.push(await guarded('lmarena', fetchLmArena));
+results.push(await guarded('swerebench', fetchSweRebench));
+results.push(await guarded('eqbench', fetchEqBench));
+results.push(await guarded('vals', fetchVals));
 if (!args.has('--no-ollama')) results.push(await guarded('ollama', fetchOllama));
 
 const merger = new Merger();
@@ -77,15 +83,18 @@ sources.push({
   note: 'Über OpenRouter bezogen.',
 });
 const rejected = [
-  { id: 'swebench', name: 'SWE-bench (offizielle Liste)', url: 'https://www.swebench.com/', reason: 'Veraltet: letzter Eintrag 2026-02. SWE-bench Verified kommt aktuell über Epoch AI.' },
+  { id: 'swebench', name: 'SWE-bench (offizielle Liste)', url: 'https://www.swebench.com/', reason: 'Die neuesten Modelle fehlen (letzter Eintrag in Verified: 2026-02). Aktuelle SWE-Werte kommen über Epoch AI und SWE-rebench.' },
   { id: 'bfcl', name: 'Berkeley Function-Calling Leaderboard', url: 'https://gorilla.cs.berkeley.edu/leaderboard.html', reason: 'Veraltet: Spitzenreiter noch Claude Opus 4.5 (Stand 2025, geprüft am 08.12.2026).' },
-  { id: 'aider', name: 'Aider Polyglot', url: 'https://aider.chat/docs/leaderboards/', reason: 'Veraltet: letzter Eintrag 2025-10.' },
+  { id: 'aider', name: 'Aider Polyglot', url: 'https://aider.chat/docs/leaderboards/', reason: 'Seit 2026-04 nicht mehr aktualisiert.' },
   { id: 'openllm', name: 'Hugging Face Open LLM Leaderboard', url: 'https://huggingface.co/open-llm-leaderboard', reason: 'Vom Betreiber eingestellt.' },
   { id: 'localscore', name: 'LocalScore', url: 'https://www.localscore.ai/', reason: 'Keine freie Schnittstelle (Cloudflare-Sperre). Lokal-Tempo daher als Schätzung aus Speicherbandbreite.' },
-  { id: 'livebench', name: 'LiveBench', url: 'https://livebench.ai/', reason: 'Keine abrufbare, aktuelle Datendatei gefunden (Daten auf Hugging Face seit 2025-04 nicht erneuert).' },
+  { id: 'livebench', name: 'LiveBench / LiveCodeBench', url: 'https://livebench.ai/', reason: 'Keine abrufbare, aktuelle Datendatei (letzte Werte 2025).' },
+  { id: 'arcprize', name: 'ARC Prize', url: 'https://arcprize.org/leaderboard', reason: 'ARC-AGI-1 und -2 kommen bereits über Epoch AI; die Seite bietet keine offene Datendatei.' },
+  { id: 'aa-api', name: 'Artificial Analysis (direkte Schnittstelle)', url: 'https://artificialanalysis.ai/api-reference', reason: 'Braucht einen eigenen API-Schlüssel (Tempo, Kosten). Die Indexwerte kommen ohne Schlüssel über OpenRouter; mit Schlüssel (AA_API_KEY) würde zusätzlich das gemessene Tempo geladen.' },
+  { id: 'or-rankings', name: 'OpenRouter-Nutzungsrangliste', url: 'https://openrouter.ai/rankings', reason: 'Zeigt Beliebtheit statt Qualität und nur die 20 meistgenutzten Modelle je Tag; nicht verwendet.' },
 ];
 
-const radar = {
+const watcher = {
   schema: 1,
   generatedAt: new Date().toISOString(),
   cutoffRelease: '2025-01-01',
@@ -111,9 +120,9 @@ const radar = {
 };
 
 fs.mkdirSync(WEB_DATA, { recursive: true });
-const json = JSON.stringify(radar);
-fs.writeFileSync(path.join(WEB_DATA, 'radar.json'), json);
-fs.writeFileSync(path.join(WEB_DATA, 'radar.js'), `window.RADAR=${json};\n`);
+const json = JSON.stringify(watcher);
+fs.writeFileSync(path.join(WEB_DATA, 'watcher.json'), json);
+fs.writeFileSync(path.join(WEB_DATA, 'watcher.js'), `window.WATCHER=${json};\n`);
 if (fs.existsSync(path.dirname(APP_ASSET))) fs.writeFileSync(APP_ASSET, json);
 
 // Pruefbericht ausserhalb des Projekts: nicht zugeordnete Namen helfen, Alias-Luecken zu finden.
@@ -122,9 +131,10 @@ fs.writeFileSync(
   path.join(STATE_DIR, 'audit.json'),
   JSON.stringify(
     {
-      generatedAt: radar.generatedAt,
+      generatedAt: watcher.generatedAt,
       unmatchedEpoch: [...merger.unmatched.epoch.entries()].slice(0, 300),
       unmatchedOllama: [...merger.unmatched.ollama.entries()].sort((a, b) => b[1] - a[1]).slice(0, 200),
+      unmatchedNew: Object.fromEntries(['swerebench', 'eqbench', 'vals'].map((k) => [k, [...merger.unmatched[k].keys()]])),
       noScoreEntities: merger.entities.filter((e) => !Object.keys(e.scores).length).map((e) => e.name).slice(0, 200),
     },
     null,
@@ -132,5 +142,5 @@ fs.writeFileSync(
   ),
 );
 
-log(`\nFertig: ${models.length} Modelle (${radar.counts.open} offen, ${radar.counts.cloud} Cloud), ${(json.length / 1024).toFixed(0)} KB, ${((Date.now() - started) / 1000).toFixed(0)}s`);
-log(`Kalibrierung gegen ${calibration.refId}:`, JSON.stringify(radar.calibration.components));
+log(`\nFertig: ${models.length} Modelle (${watcher.counts.open} offen, ${watcher.counts.cloud} Cloud), ${(json.length / 1024).toFixed(0)} KB, ${((Date.now() - started) / 1000).toFixed(0)}s`);
+log(`Kalibrierung gegen ${calibration.refId}:`, JSON.stringify(watcher.calibration.components));

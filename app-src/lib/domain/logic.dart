@@ -3,7 +3,7 @@ library;
 
 import 'dart:math' as math;
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 
 class Fit {
   const Fit({required this.need, required this.ok, required this.tps, required this.weights, required this.usage});
@@ -27,7 +27,7 @@ Fit? fitModel(ModelEntry m, Hardware hw, String quant, LocalConstants c) {
 }
 
 ModelEntry? bestOf(Iterable<ModelEntry> list, [double? Function(ModelEntry)? key]) {
-  final k = key ?? (ModelEntry m) => m.radar;
+  final k = key ?? (ModelEntry m) => m.watcher;
   ModelEntry? best;
   for (final m in list) {
     final v = k(m);
@@ -50,9 +50,9 @@ List<TimelinePoint> recordTimeline(Iterable<ModelEntry> models) {
   final out = <TimelinePoint>[];
   var best = -1.0;
   for (final m in list) {
-    if (m.radar! > best) {
-      best = m.radar!;
-      out.add(TimelinePoint(m.release!, m.radar!, m));
+    if (m.watcher! > best) {
+      best = m.watcher!;
+      out.add(TimelinePoint(m.release!, m.watcher!, m));
     }
   }
   return out;
@@ -100,8 +100,8 @@ CostResult? costCompare({
 }
 
 /// Achsenwerte des Netzdiagramms (0..1 oder null), wie auf der Webseite.
-class RadarAxes {
-  RadarAxes(List<ModelEntry> all) {
+class SpiderAxes {
+  SpiderAxes(List<ModelEntry> all) {
     double mx(String id) {
       var m = 0.0;
       for (final e in all) {
@@ -111,7 +111,7 @@ class RadarAxes {
       return m == 0 ? 1 : m;
     }
 
-    _max = {for (final id in ['radar', 'aa_ii', 'arena_text', 'eci', 'radar_coding', 'gpqa']) id: mx(id)};
+    _max = {for (final id in ['watcher', 'aa_ii', 'arena_text', 'eci', 'watcher_coding', 'gpqa']) id: mx(id)};
     final prices = [for (final e in all) if ((e.price?.blended ?? 0) > 0) e.price!.blended];
     _pMin = prices.isEmpty ? 1 : prices.reduce((a, b) => a < b ? a : b);
     _pMax = prices.isEmpty ? 1 : prices.reduce((a, b) => a > b ? a : b);
@@ -123,7 +123,7 @@ class RadarAxes {
   late final double _pMax;
   late final int _ctxMax;
 
-  static const labels = ['Radar', 'AA Index', 'Arena', 'Epoch ECI', 'Coding', 'Wissen (GPQA)', 'Günstig', 'Kontext'];
+  static const labels = ['Watcher', 'AA Index', 'Arena', 'Epoch ECI', 'Coding', 'Wissen (GPQA)', 'Günstig', 'Kontext'];
 
   List<double?> values(ModelEntry m) {
     double? clamp(double? v) => v?.clamp(0.02, 1.0).toDouble();
@@ -140,11 +140,11 @@ class RadarAxes {
     double? ctx;
     if (m.context != null && m.context! > 0 && _ctxMax > 1) ctx = _ln(m.context!.toDouble()) / _ln(_ctxMax.toDouble());
     return [
-      clamp(rel('radar')),
+      clamp(rel('watcher')),
       clamp(rel('aa_ii')),
       clamp(rel('arena_text', 1000)),
       clamp(rel('eci', 100)),
-      clamp(rel('radar_coding')),
+      clamp(rel('watcher_coding')),
       clamp(rel('gpqa')),
       clamp(price),
       clamp(ctx),

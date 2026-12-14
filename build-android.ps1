@@ -7,12 +7,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $tools = Join-Path $env:LOCALAPPDATA 'AndroidAppTools'
-# Parallele Arbeitskopien (git worktree) brauchen getrennte Caches: LLMRADAR_VARIANT=<kurzname> setzen.
-$suffix = if ($env:LLMRADAR_VARIANT) { '-' + $env:LLMRADAR_VARIANT } else { '' }
+# Parallele Arbeitskopien (git worktree) brauchen getrennte Caches: LLMWATCHER_VARIANT=<kurzname> setzen.
+$suffix = if ($env:LLMWATCHER_VARIANT) { '-' + $env:LLMWATCHER_VARIANT } else { '' }
 $source = Join-Path $PSScriptRoot 'app-src'
 $flutter = Join-Path $tools 'flutter\bin\flutter.bat'
-$profile = Join-Path $tools ('llmradar-tool-home' + $suffix)
-$build = Join-Path $tools ('builds\llmradar' + $suffix)
+$profile = Join-Path $tools ('llmwatcher-tool-home' + $suffix)
+$build = Join-Path $tools ('builds\llmwatcher' + $suffix)
 $environment = @{
     JAVA_HOME = (Join-Path $tools 'jdk\jdk-21.0.12.1+1')
     ANDROID_HOME = (Join-Path $tools 'android-sdk')
@@ -30,8 +30,8 @@ $environment = @{
     DART_SUPPRESS_ANALYTICS = 'true'
     CI = 'true'
     GRADLE_OPTS = '-Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false'
-    LLMRADAR_BUILD_DIR = $build
-    LLMRADAR_DEBUG_KEYSTORE = (Join-Path $tools 'android-user\debug.keystore')
+    LLMWATCHER_BUILD_DIR = $build
+    LLMWATCHER_DEBUG_KEYSTORE = (Join-Path $tools 'android-user\debug.keystore')
     PATH = "$tools\jdk\jdk-21.0.12.1+1\bin;$tools\flutter\bin;$tools\android-sdk\platform-tools;C:\Program Files\Git\cmd;$env:PATH"
 }
 $previous = @{}
@@ -65,15 +65,15 @@ try {
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
     }
     Ensure-CacheLink (Join-Path $source 'build') $build
-    Ensure-CacheLink (Join-Path $source '.dart_tool') (Join-Path $tools ('project-cache\llmradar' + $suffix + '\dart-tool'))
+    Ensure-CacheLink (Join-Path $source '.dart_tool') (Join-Path $tools ('project-cache\llmwatcher' + $suffix + '\dart-tool'))
     Push-Location -LiteralPath $source
     try {
         Invoke-Checked $flutter @('config', '--no-analytics', "--android-sdk=$env:ANDROID_HOME", "--jdk-dir=$env:JAVA_HOME", '--build-dir=build')
         if ($Mode -eq 'Create') {
-            Invoke-Checked $flutter @('create', '--platforms=android', '--org=at.alex', '--project-name=llmradar', '--empty', '--no-pub', '.')
+            Invoke-Checked $flutter @('create', '--platforms=android', '--org=at.alex', '--project-name=llmwatcher', '--empty', '--no-pub', '.')
         } else {
-            Ensure-CacheLink (Join-Path $source 'android\.gradle') (Join-Path $tools ('project-cache\llmradar' + $suffix + '\gradle'))
-            Ensure-CacheLink (Join-Path $source 'android\.kotlin') (Join-Path $tools ('project-cache\llmradar' + $suffix + '\kotlin'))
+            Ensure-CacheLink (Join-Path $source 'android\.gradle') (Join-Path $tools ('project-cache\llmwatcher' + $suffix + '\gradle'))
+            Ensure-CacheLink (Join-Path $source 'android\.kotlin') (Join-Path $tools ('project-cache\llmwatcher' + $suffix + '\kotlin'))
             $generatedCache = Join-Path $build 'unit_test_assets'
             if ($Mode -eq 'BuildRelease') { $generatedCache = $build }
             if ($Mode -in @('Test', 'BuildRelease') -and (Test-Path -LiteralPath $generatedCache)) {
@@ -94,7 +94,7 @@ try {
                 'Test' { Invoke-Checked $flutter (@('test', '--no-pub') + $FlutterArgs) }
                 'Format' { Invoke-Checked "$tools\flutter\bin\dart.bat" @('format', 'lib', 'test') }
                 'BuildRelease' {
-                    if (!(Test-Path -LiteralPath $env:LLMRADAR_DEBUG_KEYSTORE)) {
+                    if (!(Test-Path -LiteralPath $env:LLMWATCHER_DEBUG_KEYSTORE)) {
                         throw 'Existing private test signing key is missing.'
                     }
                     Write-Warning 'Private test APK only; not a Play Store release.'

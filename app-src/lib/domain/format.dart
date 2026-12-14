@@ -3,7 +3,7 @@ library;
 
 import 'package:intl/intl.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 
 String zwei(int v) => v.toString().padLeft(2, '0');
 String tagMonatJahr(DateTime t) => '${zwei(t.day)}.${zwei(t.month)}.${t.year}';

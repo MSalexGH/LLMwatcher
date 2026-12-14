@@ -1,5 +1,5 @@
 /// Seite „App-Updates“ und das Update-Fenster. Aufbau und Begriffe nach APP-DESIGNSTANDARD
-/// sowie im Standard-Design von LLM Radar (Kopfleiste, Überschriften, Farben).
+/// sowie im Standard-Design von LLMwatcher (Kopfleiste, Überschriften, Farben).
 library;
 
 import 'dart:async';
@@ -90,7 +90,7 @@ class _AppUpdatesSeiteState extends State<AppUpdatesSeite> {
       return PopScope(
         canPop: !controller.downloading,
         child: Scaffold(
-          appBar: radarAppBar(context, title: 'App-Updates'),
+          appBar: watcherAppBar(context, title: 'App-Updates'),
           body: ListView(
             padding: bottomInset(context, top: 20),
             children: [

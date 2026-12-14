@@ -6,7 +6,7 @@ allprojects {
 }
 
 val newBuildDir: Directory =
-    System.getenv("LLMRADAR_BUILD_DIR")?.let {
+    System.getenv("LLMWATCHER_BUILD_DIR")?.let {
         rootProject.layout.projectDirectory.dir(it)
     } ?: rootProject.layout.buildDirectory.dir("../../build").get()
 rootProject.layout.buildDirectory.value(newBuildDir)

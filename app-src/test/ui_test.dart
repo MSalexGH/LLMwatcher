@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:llmradar/data/settings.dart';
-import 'package:llmradar/ui/info_page.dart';
+import 'package:llmwatcher/data/settings.dart';
+import 'package:llmwatcher/ui/info_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'testhilfen.dart';
@@ -76,7 +76,7 @@ void main() {
     await t.pumpWidget(baueApp(st));
     await t.pumpAndSettle();
     await reiter(t, 'Modelle');
-    final modelle = st.data.models.where((m) => m.radar != null).toList();
+    final modelle = st.data.models.where((m) => m.watcher != null).toList();
     for (final m in [modelle.where((x) => x.price?.provider != null).firstOrNull, modelle.where((x) => x.price != null && x.price!.provider == null).firstOrNull]) {
       if (m == null) continue;
       await t.enterText(find.byType(TextField).first, m.name);
@@ -142,8 +142,11 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const ValueKey('data-refresh')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const ValueKey('data-refresh')));
     await t.pumpAndSettle();
-    expect(find.text('Keine Adresse für die Daten eingetragen.'), findsOneWidget);
-    await t.enterText(find.byKey(const ValueKey('data-url')), 'http://example.org/radar.json');
+    expect(
+      find.text('Bitte zuerst unter „App-Updates“ den GitHub-Zugang einrichten oder eine Adresse für die Daten eintragen.'),
+      findsOneWidget,
+    );
+    await t.enterText(find.byKey(const ValueKey('data-url')), 'http://example.org/watcher.json');
     await t.tap(find.byKey(const ValueKey('data-refresh')));
     await t.pumpAndSettle();
     expect(find.text('Nur Adressen mit https:// sind erlaubt.'), findsOneWidget);

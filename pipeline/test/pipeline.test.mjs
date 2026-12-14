@@ -153,16 +153,16 @@ test('Zusammenführung: Varianten werden zu einem Modell, beste Variante gewinnt
   assert.ok(m7.sources.includes('lmarena') && m7.sources.includes('epoch') && m7.sources.includes('openrouter'));
 });
 
-test('Radar-Index: 0..100, monoton und beste Modelle oben', () => {
+test('Watcher-Index: 0..100, monoton und beste Modelle oben', () => {
   const m = new Merger();
   m.ingest(syntheticResults());
   const { models, calibration } = m.finalize();
-  const values = models.map((x) => x.scores.radar);
+  const values = models.map((x) => x.scores.watcher);
   assert.ok(values.every((v) => v >= 0 && v <= 100));
   assert.equal(Math.max(...values), 100);
   assert.equal(models[0].name, 'Model 70');
   const sorted = [...models].sort((a, b) => Number(a.name.split(' ')[1]) - Number(b.name.split(' ')[1]));
-  for (let i = 1; i < sorted.length; i++) assert.ok(sorted[i].scores.radar >= sorted[i - 1].scores.radar, `${sorted[i].name}`);
+  for (let i = 1; i < sorted.length; i++) assert.ok(sorted[i].scores.watcher >= sorted[i - 1].scores.watcher, `${sorted[i].name}`);
   assert.equal(calibration.refId, 'aa_ii');
-  assert.ok(models.every((x) => x.composite.radar === 3));
+  assert.ok(models.every((x) => x.composite.watcher === 3));
 });

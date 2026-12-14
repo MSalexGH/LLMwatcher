@@ -15,8 +15,8 @@ import 'models_page.dart';
 import 'settings_page.dart';
 import 'style.dart';
 
-class RadarApp extends StatelessWidget {
-  const RadarApp({super.key, required this.state, required this.updates});
+class WatcherApp extends StatelessWidget {
+  const WatcherApp({super.key, required this.state, required this.updates});
   final AppState state;
   final AppUpdateController updates;
 
@@ -28,8 +28,8 @@ class RadarApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: appName,
         debugShowCheckedModeBanner: false,
-        theme: radarTheme(Brightness.light),
-        darkTheme: radarTheme(Brightness.dark),
+        theme: watcherTheme(Brightness.light),
+        darkTheme: watcherTheme(Brightness.dark),
         themeMode: state.settings.themeMode,
         locale: const Locale('de', 'DE'),
         supportedLocales: const [Locale('de', 'DE'), Locale('de')],
@@ -61,6 +61,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await widget.updates.beimStart();
       if (mounted) await zeigeUpdateFensterWennNoetig(context, widget.updates);
+      if (mounted) await _datenAuffrischen();
     });
   }
 
@@ -76,7 +77,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     unawaited(() async {
       await widget.updates.beimZurueckkehren();
       if (mounted) await zeigeUpdateFensterWennNoetig(context, widget.updates);
+      if (mounted) await _datenAuffrischen();
     }());
+  }
+
+  /// Holt tagesaktuelle Daten (eigene Adresse oder privates Repository), wenn der Stand älter als 6 Stunden ist.
+  /// Fehler bleiben still; sichtbar sind sie unter Einstellungen → Jetzt aktualisieren.
+  Future<void> _datenAuffrischen() async {
+    final st = AppScope.maybeOf(context);
+    if (st == null || st.repo.refreshing) return;
+    final age = DateTime.now().toUtc().difference(st.data.generatedAt.toUtc());
+    if (age < const Duration(hours: 6)) return;
+    final last = st.repo.lastAttempt;
+    if (last != null && DateTime.now().difference(last) < const Duration(minutes: 30)) return;
+    final url = st.settings.dataUrl.trim();
+    if (url.isNotEmpty) {
+      await st.repo.refresh(url);
+      return;
+    }
+    await widget.updates.initialize();
+    if (widget.updates.status?.connected != true || widget.updates.busy) return;
+    await st.repo.refreshPrivate(widget.updates.datenLaden);
   }
 
   void _menu(String v) {
@@ -99,7 +120,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.radar, color: RStyle.of(context).accent),
+        Icon(Icons.visibility_outlined, color: RStyle.of(context).accent),
         const SizedBox(width: 8),
         Flexible(child: Text(_titles[index], overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
       ]),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import '../domain/format.dart';
 import '../version.dart';
 import 'app_state.dart';
@@ -18,7 +18,7 @@ class InfoPage extends StatelessWidget {
     final s = RStyle.of(context);
     final body = TextStyle(fontSize: 14, height: 1.45, color: s.ink);
     return Scaffold(
-      appBar: radarAppBar(context, title: 'Hilfe / App-Info'),
+      appBar: watcherAppBar(context, title: 'Hilfe / App-Info'),
       body: ListView(
         padding: bottomInset(context, top: 8),
         children: [
@@ -29,7 +29,7 @@ class InfoPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Text(
-              'LLM Radar führt die großen Vergleichsportale für KI-Sprachmodelle zusammen und stellt Cloud-Modelle und lokal betreibbare (offene) Modelle nebeneinander: Qualität, Preis, Speicherbedarf und geschätztes Tempo.',
+              'LLMwatcher führt die großen Vergleichsportale für KI-Sprachmodelle zusammen und stellt Cloud-Modelle und lokal betreibbare (offene) Modelle nebeneinander: Qualität, Preis, Speicherbedarf und geschätztes Tempo.',
               style: body,
             ),
           ),
@@ -37,7 +37,7 @@ class InfoPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              'Der Radar-Index (0 bis 100) fasst mehrere Portale zu einem Wert zusammen: 100 ist das beste bewertete Modell. Ein „≈“ davor bedeutet: nur eine Quelle, geringe Aussagekraft. '
+              'Der Watcher-Index (0 bis 100) fasst mehrere Portale zu einem Wert zusammen: 100 ist das beste bewertete Modell. Ein „≈“ davor bedeutet: nur eine Quelle, geringe Aussagekraft. '
               'Speicherbedarf und Tempo auf deinem Gerät sind Schätzungen aus Parameterzahl und Speicherbandbreite, keine Messungen. Die Werte gelten nur innerhalb eines Datenstands.',
               style: body,
             ),
@@ -47,7 +47,7 @@ class InfoPage extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
             leading: const Icon(Icons.fact_check_outlined),
             title: const Text('Quellen & Methode'),
-            subtitle: const Text('Woher die Zahlen kommen und wie der Radar-Index entsteht'),
+            subtitle: const Text('Woher die Zahlen kommen und wie der Watcher-Index entsteht'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SourcesPage())),
           ),
@@ -55,8 +55,8 @@ class InfoPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              'Datenquellen: Artificial Analysis (über OpenRouter), OpenRouter, LMArena, Epoch AI (CC BY 4.0), Design Arena, Hugging Face, Ollama. '
-              'Alle Werte stammen von den genannten Portalen und werden hier nur zusammengeführt. Der Radar-Index und die Lokal-Schätzungen sind eigene Berechnungen und ersetzen keine eigene Prüfung.',
+              'Datenquellen: Artificial Analysis (über OpenRouter), OpenRouter, LMArena, Epoch AI (CC BY 4.0), Vals AI (über OpenRouter), SWE-rebench, EQ-Bench, Design Arena, Hugging Face, Ollama. '
+              'Alle Werte stammen von den genannten Portalen und werden hier nur zusammengeführt. Der Watcher-Index und die Lokal-Schätzungen sind eigene Berechnungen und ersetzen keine eigene Prüfung.',
               style: body,
             ),
           ),
@@ -76,7 +76,7 @@ class InfoPage extends StatelessWidget {
 
 class TechnicalPage extends StatelessWidget {
   const TechnicalPage({super.key, required this.data, required this.downloaded});
-  final RadarData data;
+  final WatcherData data;
   final bool downloaded;
 
   @override
@@ -92,7 +92,7 @@ class TechnicalPage extends StatelessWidget {
       ('Schema', '1'),
     ];
     return Scaffold(
-      appBar: radarAppBar(context, title: 'Technische Details'),
+      appBar: watcherAppBar(context, title: 'Technische Details'),
       body: ListView(
         padding: bottomInset(context, left: 20, right: 20, top: 8),
         children: [
@@ -118,7 +118,7 @@ class SourcesPage extends StatelessWidget {
     final st = AppScope.of(context);
     final s = RStyle.of(context);
     final data = st.data;
-    final nz = data.normalization['radar'];
+    final nz = data.normalization['watcher'];
     Color statusColor(String x) => switch (x) {
       'ok' => s.open,
       'via' => s.cloud,
@@ -126,7 +126,7 @@ class SourcesPage extends StatelessWidget {
       _ => s.warn,
     };
     return Scaffold(
-      appBar: radarAppBar(context, title: 'Quellen & Methode'),
+      appBar: watcherAppBar(context, title: 'Quellen & Methode'),
       body: ListView(
         padding: bottomInset(context, left: 16, right: 16, top: 8, bottom: 24),
         children: [
@@ -169,14 +169,14 @@ class SourcesPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           SectionCard(
-            title: 'So entsteht der Radar-Index',
+            title: 'So entsteht der Watcher-Index',
             child: Text(
-              'Jedes Portal misst auf einer eigenen Skala (Elo, Prozent, Index). Radar rechnet die Werte linear auf die Skala des ${data.metric(data.reference).label} um '
-              '(gleicher Mittelwert und gleiche Streuung auf den gemeinsamen Modellen, mindestens 12) und mittelt die verfügbaren Teilwerte aus Intelligence Index, LMArena-Elo und Epoch ECI, '
+              'Jedes Portal misst auf einer eigenen Skala (Elo, Prozent, Index). LLMwatcher rechnet die Werte linear auf die Skala des ${data.metric(data.reference).label} um '
+              '(gleicher Mittelwert und gleiche Streuung auf den gemeinsamen Modellen, mindestens 12) und mittelt die verfügbaren Teilwerte aus Intelligence Index, LMArena-Elo, Epoch ECI und Vals Index, '
               'je Quelle und dann über die Quellen. Hat ein Modell weniger als zwei Quellen, kommen GPQA, SimpleBench und SciCode (Epoch AI) dazu. '
               'Als aussagekräftig (ohne „≈“) gilt ein Wert ab zwei Quellen; Epoch AI zählt doppelt, wenn mindestens zwei ihrer Kennzahlen vorliegen. '
               'Danach wird auf 0 bis 100 skaliert: 100 = bestes bewertetes Modell, 0 = unteres Ende${nz == null ? '' : ' (${zahl(nz.lo, 1)} bis ${zahl(nz.hi, 1)} auf der Referenzskala)'}. '
-              '„Radar-Coding“ nutzt LMArena Coding, SWE-bench Verified, Terminal-Bench und DeepSWE. Bei mehreren Varianten (z. B. Denkaufwand „High“ und „Max“) zählt der beste gemeldete Wert. '
+              '„Watcher-Coding“ nutzt LMArena Coding, SWE-bench Verified, SWE-rebench, Terminal-Bench und DeepSWE. Bei mehreren Varianten (z. B. Denkaufwand „High“ und „Max“) zählt der beste gemeldete Wert. '
               'Da die Skala bei jeder Aktualisierung neu auf das beste Modell bezogen wird, sind Werte nur innerhalb eines Datenstands vergleichbar.',
               style: TextStyle(height: 1.45, color: s.ink),
             ),

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import '../domain/format.dart';
 import 'app_state.dart';
 import 'navigation.dart';
 import 'style.dart';
 import 'widgets.dart';
 
-enum _Sort { radar, price, release, size }
+enum _Sort { watcher, price, release, size }
 
 class ModelsPage extends StatefulWidget {
   const ModelsPage({super.key});
@@ -22,7 +22,7 @@ class _ModelsPageState extends State<ModelsPage> {
   String org = '';
   bool fitOnly = false;
   bool onlyScored = true;
-  _Sort sort = _Sort.radar;
+  _Sort sort = _Sort.watcher;
   final controller = TextEditingController();
 
   @override
@@ -32,7 +32,7 @@ class _ModelsPageState extends State<ModelsPage> {
   }
 
   static String _sortLabel(_Sort s) => switch (s) {
-    _Sort.radar => 'Radar-Index',
+    _Sort.watcher => 'Watcher-Index',
     _Sort.price => 'Preis (günstig zuerst)',
     _Sort.release => 'Neueste zuerst',
     _Sort.size => 'Speicherbedarf (klein zuerst)',
@@ -46,7 +46,7 @@ class _ModelsPageState extends State<ModelsPage> {
             (org.isEmpty || m.org == org) &&
             (type == 'all' || (type == 'open') == m.open) &&
             (!fitOnly || (m.open && st.fits(m))) &&
-            (!onlyScored || m.radar != null))
+            (!onlyScored || m.watcher != null))
           m,
     ];
     int cmpNullLast(double? a, double? b, {bool asc = false}) {
@@ -57,7 +57,7 @@ class _ModelsPageState extends State<ModelsPage> {
     }
 
     list.sort((a, b) => switch (sort) {
-      _Sort.radar => cmpNullLast(a.radar, b.radar),
+      _Sort.watcher => cmpNullLast(a.watcher, b.watcher),
       _Sort.price => cmpNullLast(a.price?.blended, b.price?.blended, asc: true),
       _Sort.release => cmpNullLast(a.release?.millisecondsSinceEpoch.toDouble(), b.release?.millisecondsSinceEpoch.toDouble()),
       _Sort.size => cmpNullLast(a.local?.q4Gb, b.local?.q4Gb, asc: true),
@@ -134,7 +134,7 @@ class _ModelsPageState extends State<ModelsPage> {
                 ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Nur mit Radar-Index'),
+                  title: const Text('Nur mit Watcher-Index'),
                   value: onlyScored,
                   onChanged: (v) => setState(() => onlyScored = v),
                 ),
@@ -206,8 +206,8 @@ class _ModelTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(radarText(m, zahl), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: s.typeColor(m.open).withValues(alpha: m.radarN < 2 ? 0.6 : 1))),
-                  Text('Radar', style: TextStyle(fontSize: 11, color: s.muted)),
+                  Text(watcherText(m, zahl), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: s.typeColor(m.open).withValues(alpha: m.watcherN < 2 ? 0.6 : 1))),
+                  Text('Watcher', style: TextStyle(fontSize: 11, color: s.muted)),
                 ],
               ),
             ],

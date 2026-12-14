@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/radar_data.dart';
+import '../data/watcher_data.dart';
 import '../domain/format.dart';
 import '../domain/logic.dart';
 import 'app_state.dart';
@@ -79,7 +79,7 @@ class _ComparePageState extends State<ComparePage> {
             title: 'Profil',
             subtitle: 'Jede Achse ist auf das beste Modell der Kennzahl skaliert (Preis und Kontext logarithmisch). Fehlende Werte liegen im Mittelpunkt.',
             child: SpiderChart(
-              axes: RadarAxes.labels,
+              axes: SpiderAxes.labels,
               series: [for (var i = 0; i < models.length; i++) SpiderSeries(name: models[i].name, color: _colors[i], values: st.derived.axes.values(models[i]))],
             ),
           ),
@@ -89,7 +89,7 @@ class _ComparePageState extends State<ComparePage> {
       ],
     );
     if (!widget.standalone) return body;
-    return Scaffold(appBar: radarAppBar(context, title: 'Vergleich'), body: body);
+    return Scaffold(appBar: watcherAppBar(context, title: 'Vergleich'), body: body);
   }
 
   Widget _table(BuildContext context, AppState st, List<ModelEntry> models) {
@@ -108,7 +108,7 @@ class _ComparePageState extends State<ComparePage> {
     rows.add(('Typ', [for (final m in models) m.open ? 'Offen' : 'Cloud'], -1));
     rows.add(('Anbieter', [for (final m in models) m.org], -1));
     rows.add(('Veröffentlicht', [for (final m in models) m.release == null ? '–' : tagMonatJahr(m.release!)], -1));
-    for (final id in const ['radar', 'radar_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified', 'terminal_bench', 'arc_agi2', 'frontiermath']) {
+    for (final id in const ['watcher', 'watcher_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified', 'terminal_bench', 'arc_agi2', 'frontiermath']) {
       final v = [for (final m in models) m.scores[id]];
       if (v.every((x) => x == null)) continue;
       rows.add((data.metric(id).label, [for (final x in v) kennzahl(data.metric(id), x)], bestIdx(v)));
@@ -163,7 +163,7 @@ class _PickerState extends State<_Picker> {
   @override
   Widget build(BuildContext context) {
     final s = RStyle.of(context);
-    final all = [for (final m in widget.state.data.models) if (m.radar != null && !widget.exclude.contains(m.id)) m]..sort((a, b) => b.radar!.compareTo(a.radar!));
+    final all = [for (final m in widget.state.data.models) if (m.watcher != null && !widget.exclude.contains(m.id)) m]..sort((a, b) => b.watcher!.compareTo(a.watcher!));
     final list = [for (final m in all) if (q.isEmpty || '${m.name} ${m.org}'.toLowerCase().contains(q.toLowerCase())) m];
     return SafeArea(
       child: Padding(
@@ -180,7 +180,7 @@ class _PickerState extends State<_Picker> {
                 itemCount: list.length,
                 itemBuilder: (context, i) => ListTile(
                   title: Text(list[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text('${list[i].org} · Radar ${zahl(list[i].radar, 1)}', style: TextStyle(color: s.muted)),
+                  subtitle: Text('${list[i].org} · Watcher ${zahl(list[i].watcher, 1)}', style: TextStyle(color: s.muted)),
                   trailing: TypeBadge(open: list[i].open),
                   onTap: () => Navigator.pop(context, list[i].id),
                 ),

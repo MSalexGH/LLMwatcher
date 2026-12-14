@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import '../version.dart';
 
 /// Privates Repository, aus dem die App ihre Updates bezieht (nur Anzeige; Android nutzt eine feste Adresse).
-const updateRepository = 'MSalexGH/LLMRadar';
+const updateRepository = 'MSalexGH/LLMwatcher';
 
 class UpdateStatus {
   const UpdateStatus({
@@ -107,12 +107,15 @@ abstract class UpdateBridge {
   Future<void> download(String tag);
   Future<void> cancel();
   Future<String> install();
+
+  /// Tagesaktuelle Daten (watcher.json) aus dem privaten Repository, mit dem gespeicherten Zugang.
+  Future<String> data() => throw UnsupportedError('Nicht verfügbar');
 }
 
 class AndroidUpdateBridge implements UpdateBridge {
   const AndroidUpdateBridge();
-  static const channel = MethodChannel('at.alex.llmradar/updates');
-  static const events = EventChannel('at.alex.llmradar/updates_progress');
+  static const channel = MethodChannel('at.alex.llmwatcher/updates');
+  static const events = EventChannel('at.alex.llmwatcher/updates_progress');
 
   Future<Map<Object?, Object?>> _map(String method, [Map<String, Object?>? arguments]) async {
     final result = await channel.invokeMapMethod<Object?, Object?>(method, arguments);
@@ -148,6 +151,15 @@ class AndroidUpdateBridge implements UpdateBridge {
     if (response['ready'] != true) {
       throw const FormatException('Der Download wurde nicht bestätigt.');
     }
+  }
+
+  @override
+  Future<String> data() async {
+    final text = await channel.invokeMethod<String>('data');
+    if (text == null || text.isEmpty) {
+      throw const FormatException('Android hat keine Daten geliefert.');
+    }
+    return text;
   }
 
   @override
@@ -403,6 +415,24 @@ class AppUpdateController extends ChangeNotifier {
     _angebotenerTag = next.tag;
     _angebot = next;
     _changed();
+  }
+
+  /// Lädt watcher.json aus dem privaten Daten-Zweig des Repositorys (nur mit gespeichertem GitHub-Zugang).
+  /// Berührt weder Status noch Phase der App-Updates; läuft gerade ein Update-Vorgang, wird nichts geladen.
+  Future<String> datenLaden() async {
+    await initialize();
+    final current = status;
+    if (current == null || !current.connected) {
+      throw const FormatException('Bitte zuerst unter „App-Updates“ den GitHub-Zugang einrichten oder eine Adresse für die Daten eintragen.');
+    }
+    if (busy) throw const FormatException('Es läuft gerade eine App-Aktualisierung. Bitte kurz warten.');
+    try {
+      return await bridge.data();
+    } on PlatformException catch (e) {
+      throw FormatException(e.message ?? 'Die Daten konnten nicht geladen werden.');
+    } on MissingPluginException {
+      throw const FormatException('Die Datenabfrage ist nur im Android-Build verfügbar.');
+    }
   }
 
   Future<bool> download() async {
