@@ -127,7 +127,7 @@
         g.append(s('text', { x: 0, y: y + rowH / 2 - (sub ? 5 : 0), class: 'bar-label', 'dominant-baseline': 'middle' }, label));
         if (sub) g.append(s('text', { x: 0, y: y + rowH / 2 + 9, class: 'bar-sub', 'dominant-baseline': 'middle' }, sub));
         g.append(s('rect', { x: labelW, y: y + 6, width: bw, height: rowH - 12, rx: 5, fill: 'var(--line2)' }));
-        g.append(s('rect', { x: labelW, y: y + 6, width: w, height: rowH - 12, rx: 5, fill: r.color || 'var(--accent)' }));
+        g.append(s('rect', { x: labelW, y: y + 6, width: w, height: rowH - 12, rx: 5, fill: r.color || 'var(--local)' }));
         g.append(s('text', { x: labelW + bw + 8, y: y + rowH / 2, class: 'bar-val', 'dominant-baseline': 'middle' }, o.fmt ? o.fmt(r.value) : r.value));
         g.style.cursor = o.onClick && r.id ? 'pointer' : 'default';
         activate(g, o.onClick && r.id ? () => o.onClick(r) : null);
