@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KI-Abos – Vergleichsentwurf · LLMwatcher</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/design-abos.css">
+</head>
+<body class="abo-draft">
+  <header class="draft-mast"><div class="wrap draft-line">
+    <a class="brand" href="design-dashboard.html">LLMwatcher</a>
+    <nav aria-label="Design-Dashboard">
+      <a href="design-dashboard.html">Modelle &amp; Diagramme</a>
+      <span aria-current="page">KI-Abos</span>
+    </nav>
+    <button id="themeBtn" class="icon-btn" type="button" aria-label="Dunkelmodus" title="Hell/Dunkel">◐</button>
+  </div></header>
+  <main class="wrap">
+    <header class="draft-intro">
+      <p class="draft-kicker">Design-Dashboard · Entwurf</p>
+      <h1>KI-Abos im Vergleich</h1>
+      <p id="draft-snapshot" class="muted small" role="status">Abo-Daten werden geladen …</p>
+      <p id="abo-price-status" class="muted small" role="status"></p>
+    </header>
+    <noscript><p>JavaScript wird für den Vergleich benötigt.</p></noscript>
+    <div id="draft-content" hidden>
+      <section id="direktvergleich" aria-labelledby="compare-title">
+        <div class="draft-section-head">
+          <div><h2 id="compare-title" tabindex="-1">Direktvergleich</h2><p class="muted small" id="compare-count" role="status"></p></div>
+          <a class="draft-action primary" id="choose-plans" href="#alle-tarife">Tarife auswählen ↓</a>
+        </div>
+        <div class="draft-tools">
+          <div class="draft-line draft-presets" role="group" aria-label="Vorauswahl">
+            <button type="button" class="draft-action" data-preset="private" aria-pressed="false">Privat-Abos</button>
+            <button type="button" class="draft-action" data-preset="business" aria-pressed="false">Firmenangebote</button>
+            <button type="button" class="draft-action" data-preset="agents" aria-pressed="false">Copilot, Cowork &amp; Autopilot</button>
+          </div>
+          <div class="draft-line">
+            <label for="draft-order">Erste Zeile</label>
+            <select id="draft-order"><option value="models">Modelle</option><option value="price">Preis</option></select>
+            <button type="button" class="draft-text" id="clear-plans">Auswahl leeren</button>
+          </div>
+        </div>
+        <p id="matrix-hint" class="small muted draft-hint">Kurze Antworten im Vergleich; anklicken für Ausnahmen und Originalquellen.<span class="swipe"> Für weitere Tarife seitlich wischen.</span></p>
+        <div class="draft-scroll" role="region" aria-label="Ausgewählte Tarife nebeneinander" aria-describedby="matrix-hint" id="matrix-scroll" tabindex="0">
+          <table class="draft-matrix" id="draft-matrix" aria-label="Kriterien nach Tarif"></table>
+        </div>
+        <p class="draft-empty" id="matrix-empty" hidden>Keine Tarife ausgewählt. Wählen Sie unten einzelne Tarife oder oben eine Vorauswahl.</p>
+      </section>
+      <section id="alle-tarife" aria-labelledby="catalogue-title">
+        <div class="draft-section-head draft-catalogue-head">
+          <div><h2 id="catalogue-title" tabindex="-1">Alle Tarife &amp; Dienste</h2><p id="catalogue-count" class="small muted" role="status"></p></div>
+          <a class="draft-action" id="back-to-compare" href="#direktvergleich">↑ Zum Vergleich</a>
+        </div>
+        <div class="draft-tools draft-filters">
+          <label>Suche <input type="search" id="draft-search" placeholder="Tarif oder Modell"></label>
+          <label>Anbieter <select id="draft-provider"><option value="">Alle</option></select></label>
+          <label>Nutzung <select id="draft-audience"><option value="">Alle</option><option>Privat</option><option>Firma</option></select></label>
+          <button type="button" class="draft-text" id="reset-catalogue">Filter zurücksetzen</button>
+        </div>
+        <p id="catalogue-note" class="small muted draft-hint">Häkchen wählen bis zu sechs Tarife für den Direktvergleich. Filter ändern Ihre Auswahl nicht.</p>
+        <div class="draft-empty" id="catalogue-empty" hidden>Keine passenden Tarife. Ändern Sie die Suche oder setzen Sie die Filter zurück.</div>
+        <table class="draft-catalogue" id="draft-catalogue" aria-label="Alle Tarife nach Anbieter" aria-describedby="catalogue-note">
+          <thead><tr><th scope="col">Tarif</th><th scope="col">Preis</th><th scope="col" class="catalogue-model">Modelle</th><th scope="col" class="pick-cell">Wählen</th></tr></thead>
+        </table>
+      </section>
+      <details class="draft-notes">
+        <summary>So sind Preise, Limits und Datenschutz zu lesen</summary>
+        <p>Preise stammen aus unterschiedlichen Märkten und Abrechnungsmodellen. Ein deutscher Listenpreis ist kein österreichischer Endpreis. Nachrichtenkontingente, Produktcredits und API-Guthaben sind nicht direkt vergleichbar.</p>
+        <p>Ein Trainings-Opt-out schaltet keine Sicherheitsprüfung ab. EU-Speicherung ist keine EU-Inferenz. „Nicht belegt“ steht für eine Quelllücke, nicht für ein Nein. Die Auswahl wird nach Möglichkeit in diesem Browser gespeichert.</p>
+      </details>
+      <details class="draft-notes" id="abo-source-status">
+        <summary id="abo-source-summary">Änderungen auf Anbieterseiten</summary>
+        <p class="small muted">Änderungen am Seitentext sind ein Hinweis, keine Bestätigung neuer Preise, Modelle, Limits oder Datenschutzregeln.</p>
+        <ul id="abo-source-list"></ul>
+      </details>
+    </div>
+    <dialog id="draft-evidence" class="abo-dialog" aria-labelledby="evidence-title">
+      <header class="abo-dialog-head">
+        <div><h2 id="evidence-title"></h2><p id="evidence-plan" class="muted small"></p></div>
+        <form method="dialog"><button class="draft-action" type="submit" autofocus>Schließen</button></form>
+      </header>
+      <div class="abo-dialog-content" id="evidence-content"></div>
+    </dialog>
+  </main>
+  <script src="data/abos.js"></script>
+  <script src="data/abo-compare.js"></script>
+  <script src="js/aktuell.js"></script>
+  <script src="js/design-abos.js"></script>
+</body>
+</html>
