@@ -206,6 +206,7 @@
             <p id="sources" class="sources"></p>
           </details>
         </header>
+        <p id="price-status" class="subtle sources" role="status">OpenRouter-Preise werden abgerufen …</p>
         <p id="coverage" class="coverage" role="status"></p>
         <div class="legend" id="legend"></div>
         <div id="plot"></div>
@@ -216,7 +217,7 @@
     </div>
     <details class="references">
       <summary>Vorlagen und noch fehlende Daten</summary>
-      <p><a href="https://artificialanalysis.ai/leaderboards/models">Artificial Analysis: Modellvergleich</a> zeigt auch gemessenes Tempo, Latenz und Zeit pro Aufgabe. Diese Werte fehlen im lokalen Datenstand; deshalb gibt es dafür hier kein Diagramm. API-Preise und Auswahl des Tokenmixes sind ein eigener Vergleich auf Basis von OpenRouter. Live-Preise und anders konfigurierte Modellvarianten auf den Quellseiten können vom Snapshot abweichen.</p>
+      <p><a href="https://artificialanalysis.ai/leaderboards/models">Artificial Analysis: Modellvergleich</a> zeigt auch gemessenes Tempo, Latenz und Zeit pro Aufgabe. Diese Werte fehlen im lokalen Datenstand; deshalb gibt es dafür hier kein Diagramm. Die Preisansicht verwendet die abrufbaren OpenRouter-Katalogpreise für exakt zugeordnete Modelle. Bei einem Ausfall verwendet sie den separat datierten Preisstand aus dem Modellvergleich.</p>
       <p><a href="https://epoch.ai/eci">Epoch AI: Capabilities Index</a> ist die Vorlage für die Darstellung der Unsicherheit. Das Dashboard übernimmt die gespeicherten Schätzbereiche, nicht die Grafik.</p>
       <p><a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena-Datensatz</a>, <a href="https://swe-rebench.com/">SWE-rebench</a> und <a href="https://intelligence.ai/">Design Arena (heute Intelligence)</a> liefern unterschiedliche Aussagen. Das Benchmark-Profil stellt einzelne Werte nebeneinander, ohne sie zu verrechnen. SWE-rebench wird laut Projektseite voraussichtlich nicht weiter aktualisiert.</p>
       <p>Voice bleibt getrennt: <a href="https://artificialanalysis.ai/speech-to-text/non-streaming">Spracherkennung</a> und <a href="https://artificialanalysis.ai/text-to-speech/models">Sprachausgabe</a>. Für beide fehlen integrierte Ranglistendaten; Eingabemodalitäten sind kein Qualitätsnachweis. Aus diesem einzelnen Snapshot werden keine Zeitverläufe abgeleitet.</p>
@@ -224,6 +225,7 @@
   </main>
   <script src="data/watcher.js"></script>
   <script src="js/local-fit.js"></script>
+  <script src="js/aktuell.js"></script>
   <script src="js/design-dashboard.js"></script>
 </body>
 </html>

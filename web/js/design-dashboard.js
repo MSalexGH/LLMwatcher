@@ -7,6 +7,7 @@
     return;
   }
   const { models, metrics, hardware } = data;
+  const freshness = window.llmwatcherAktuell;
   const plot = $('plot');
   const detail = $('detail');
   const fmt = (n, digits = 1) => new Intl.NumberFormat('de-AT', { maximumFractionDigits: digits }).format(n);
@@ -57,8 +58,12 @@
   const scoreText = (n, id) => n === null ? '–' : `${fmt(n, metrics[id].fmt ?? 1)}${metrics[id].unit === '%' ? ' %' : ''}`;
   const range = ({ eciRange: r }) => r?.length === 2 && r.every(Number.isFinite) && r[0] <= r[1] ? r : null;
   const rangeText = (r) => r ? `${fmt(r[0], 2)} – ${fmt(r[1], 2)}` : 'kein Bereich verfügbar';
-  const price = (m, mix) => Number.isFinite(m.price?.in) && Number.isFinite(m.price?.out)
-    ? (mix * m.price.in + m.price.out) / (mix + 1) : null;
+  const validPrice = (v) => [v?.in, v?.out].every((n) => Number.isFinite(n) && n >= 0);
+  const routerIds = new Map(models.flatMap((m) => {
+    const match = /^https:\/\/openrouter\.ai\/([a-z0-9._-]+\/[a-z0-9._:-]+)$/i.exec(m.links?.openrouter ?? '');
+    return match ? [[m.id, match[1]]] : [];
+  }));
+  const modelPrice = (m) => livePrices ? livePrices.prices[routerIds.get(m.id)] : m.price;
   const money = (n) => `${fmt(n, 6)} USD`;
   const byQuality = (a, b) => b.y - a.y || a.model.name.localeCompare(b.model.name, 'de-AT');
   const metricId = () => $('metric').value;
@@ -67,6 +72,7 @@
   let view = 'price';
   let active = null;
   let chart = null;
+  let livePrices = null;
 
   function el(tag, text, attrs = {}) {
     const node = document.createElement(tag);
@@ -317,28 +323,33 @@
       const y = score(m, id);
       if (y === null) return null;
       const fit = local ? window.llmwatcherFit(m, hw, quant, data.localModel) : null;
-      const x = local ? fit?.need : price(m, mix);
+      const rate = local ? null : modelPrice(m);
+      const x = local ? fit?.need : validPrice(rate) ? (mix * rate.in + rate.out) / (mix + 1) : null;
       if (!Number.isFinite(x) || x < 0 || (local && x === 0)) return null;
-      return { model: m, x, y, fit };
+      return { model: m, x, y, fit, rate };
     }).filter(Boolean);
     const eligible = candidates.filter((r) => local ? !$('fits').checked || r.fit.ok : !invalid && (!Number.isFinite(max) || r.x <= max));
-    const shown = eligible.filter((r) => r.x > 0).sort(byQuality);
+    const shown = [...eligible].sort(byQuality);
+    const plotted = shown.filter((r) => r.x > 0);
     const zeroPrices = eligible.filter((r) => r.x === 0).length;
     const edge = !local && $('frontier').checked;
     const xRead = local ? (r) => `${fmt(r.x, 2)} GB` : (r) => money(r.x);
     const lines = (r) => [`${label(id)}: ${scoreText(r.y, id)}`, local
       ? `Geschätzt ${xRead(r)} · ${r.fit.ok ? 'passt rechnerisch' : 'über Speicherbudget'} · ca. ${fmt(r.fit.tps)} Token/s (nicht gemessen)`
-      : `${xRead(r)} pro Mio. Token · Eingabe ${money(r.model.price.in)} · Ausgabe ${money(r.model.price.out)}`];
+      : `${xRead(r)} pro Mio. Token · Eingabe ${money(r.rate.in)} · Ausgabe ${money(r.rate.out)}`];
     const axis = local ? 'Geschätzter Speicher in GB · log.' : 'USD pro Mio. Token · log.';
     const cap = local ? hw.usableGb : null;
     explain(local ? 'Wie viel Speicher braucht welche Qualität?' : 'Welche Qualität bekomme ich zu welchem API-Preis?',
       `${label(id)} auf der Y-Achse. ${note(id)} ${local ? `Die Linie zeigt ${fmt(cap)} GB nutzbaren Speicher. Bedarf inklusive pauschalem Overhead, ohne konkreten Kontext- oder Laufzeittest.` : 'Günstiger ist links, höherer Wert oben. Offene Gewichte können hier ebenfalls als gehostete API-Angebote erscheinen. Keine Abo-Preise.'}`,
       [metrics[id].src, ...(local ? ['ollama', 'huggingface'] : ['openrouter'])], local ? 'Speicher und Tempo: LLMwatcher-Schätzung' : '');
     legend(local ? '— Speicherbudget' : edge ? '— Preis-Leistungs-Grenze dieser Auswahl' : '');
-    chart = (w) => drawScatter(w, { rows: shown, metric: id, xLabel: axis, benchmark: `${label(id)} nach ${axis}. Pfeiltasten wechseln den Punkt.`, cap, edge, lines });
+    chart = plotted.length ? (w) => drawScatter(w, { rows: plotted, metric: id, xLabel: axis, benchmark: `${label(id)} nach ${axis}. Pfeiltasten wechseln den Punkt.`, cap, edge, lines }) : null;
     present(shown, base, [label(id), local ? 'Speicher (Schätzung)' : 'API-Preis'], (r) => [scoreText(r.y, id), xRead(r)], lines, shown.length,
       invalid && !local ? 'Geben Sie ein Preislimit von mindestens 0 USD ein.' : 'Kein Modell hat beide benötigten Werte und erfüllt die Filter.');
-    if (zeroPrices) $('coverage').append(` ${count(zeroPrices)} mit Nullpreis: nicht auf logarithmischer Achse.`);
+    if (zeroPrices) {
+      $('coverage').append(` ${count(zeroPrices)} mit Nullpreis: nur in der Tabelle, nicht auf der logarithmischen Achse.`);
+      if (!plotted.length) plot.replaceChildren(el('p', 'Die passenden Modelle haben alle einen Nullpreis.', { class: 'empty' }));
+    }
     const excluded = candidates.length - eligible.length;
     if (excluded) $('coverage').append(` Außerhalb des Limits: ${count(excluded)}.`);
   }
@@ -405,6 +416,7 @@
     const group = $('group').value;
     const org = $('org').value;
     const base = models.filter((m) => (!org || m.org === org) && (local ? m.open : group === 'all' || m.open === (group === 'open')));
+    $('price-status').hidden = view !== 'price';
     for (const [id, visible] of Object.entries({
       'metric-label': view === 'price' || local, 'group-label': !local,
       'mix-label': view === 'price', 'budget-label': view === 'price', 'frontier-label': view === 'price',
@@ -474,7 +486,7 @@
       layoutNote();
     });
   }
-  $('snapshot').textContent = `Entwurf · ${count(models.length)} im Datenstand vom ${date.format(new Date(data.generatedAt))} · kein Live-Abruf`;
+  $('snapshot').textContent = `Entwurf · Benchmarks und Modellprofile: Datenstand ${date.format(new Date(data.generatedAt))} · ${count(models.length)}`;
   $('dashboard').hidden = false;
   let previousWidth = 0;
   new ResizeObserver(([entry]) => {
@@ -484,4 +496,21 @@
     }
   }).observe(plot);
   render();
+  const fallbackText = `OpenRouter-Preisstand ${freshness.formatTime(lookup.get('openrouter')?.fetchedAt)} (Wien)`;
+  $('price-status').textContent = `Aktuelle Preise werden abgerufen · bis dahin: ${fallbackText}`;
+  freshness.watch('modelle', 5,
+    (result) => freshness.fresh(result?.checkedAt, 6 * 60_000)
+      && models.some((m) => validPrice(result.prices?.[routerIds.get(m.id)])),
+    (result) => {
+      if (livePrices?.checkedAt === result.checkedAt) return;
+      livePrices = result;
+      $('price-status').textContent = `OpenRouter-Katalogpreise · abgerufen ${freshness.formatTime(result.checkedAt)} (Wien) · nur passende Modelle, kein Vergleich einzelner API-Anbieter`;
+      if (view === 'price') render();
+    },
+    () => {
+      const hadLive = Boolean(livePrices);
+      livePrices = null;
+      $('price-status').textContent = `Aktueller Abruf nicht verfügbar · ${fallbackText}`;
+      if (hadLive && view === 'price') render();
+    });
 })();
