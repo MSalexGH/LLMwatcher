@@ -22,6 +22,7 @@
       <p class="draft-kicker">Design-Dashboard · Entwurf</p>
       <h1>KI-Abos im Vergleich</h1>
       <p id="draft-snapshot" class="muted small" role="status">Abo-Daten werden geladen …</p>
+      <p id="abo-price-status" class="muted small" role="status"></p>
     </header>
     <noscript><p>JavaScript wird für den Vergleich benötigt.</p></noscript>
     <div id="draft-content" hidden>
@@ -70,6 +71,11 @@
         <p>Preise stammen aus unterschiedlichen Märkten und Abrechnungsmodellen. Ein deutscher Listenpreis ist kein österreichischer Endpreis. Nachrichtenkontingente, Produktcredits und API-Guthaben sind nicht direkt vergleichbar.</p>
         <p>Ein Trainings-Opt-out schaltet keine Sicherheitsprüfung ab. EU-Speicherung ist keine EU-Inferenz. „Nicht belegt“ steht für eine Quelllücke, nicht für ein Nein. Die Auswahl wird nach Möglichkeit in diesem Browser gespeichert.</p>
       </details>
+      <details class="draft-notes" id="abo-source-status">
+        <summary id="abo-source-summary">Änderungen auf Anbieterseiten</summary>
+        <p class="small muted">Änderungen am Seitentext sind ein Hinweis, keine Bestätigung neuer Preise, Modelle, Limits oder Datenschutzregeln.</p>
+        <ul id="abo-source-list"></ul>
+      </details>
     </div>
     <dialog id="draft-evidence" class="abo-dialog" aria-labelledby="evidence-title">
       <header class="abo-dialog-head">
@@ -81,6 +87,7 @@
   </main>
   <script src="data/abos.js"></script>
   <script src="data/abo-compare.js"></script>
+  <script src="js/aktuell.js"></script>
   <script src="js/design-abos.js"></script>
 </body>
 </html>

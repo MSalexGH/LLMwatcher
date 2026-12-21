@@ -10,12 +10,29 @@
   }
   const age = Date.now() - date.getTime();
   const checked = new Intl.DateTimeFormat('de-AT', { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
-  $('draft-snapshot').textContent = `Quellenstand: ${checked} · Kein Live-Preis${age >= 30 * 86400000 ? ' · Angaben vor der Buchung neu prüfen' : ''}`;
+  $('draft-snapshot').textContent = `Redaktioneller Stand: ${checked}${age >= 30 * 86400000 ? ' · Angaben vor der Buchung neu prüfen' : ''}`;
 
   const max = 6;
   const storageKey = 'llmwatcher.aboDraft';
   const byId = new Map(catalogue.plans.map((plan) => [plan.id, plan]));
   const sources = { ...catalogue.sources, ...draft.sources };
+  const freshness = window.llmwatcherAktuell;
+  const liveFormats = {
+    gAt: { currency: 'EUR', market: 'AT', prefix: 'google-' },
+    aPrice: { currency: 'USD', market: 'USD-Listenpreis', prefix: 'claude-' },
+  };
+  const priceFreshness = 16 * 60_000;
+  const formatPrice = ({ amount, currency }) => new Intl.NumberFormat('de-AT', {
+    style: 'currency', currency, currencyDisplay: 'symbol',
+  }).format(amount);
+  const validOffer = ([id, offer]) => {
+    const format = liveFormats[offer?.ref];
+    return byId.has(id) && typeof format?.prefix === 'string' && id.startsWith(format.prefix)
+      && offer.currency === format.currency && Number.isFinite(offer.amount) && offer.amount >= 0
+      && freshness.fresh(offer.checkedAt, priceFreshness);
+  };
+  let livePrices = null;
+  let sourceStatuses = {};
   const unknown = 'Nicht öffentlich belegt';
   const matrix = $('draft-matrix');
   const list = $('draft-catalogue');
@@ -77,10 +94,19 @@
 
   function getPrice(plan) {
     const [value, basis, ...refs] = plan.price;
+    const live = livePrices?.prices[plan.id];
+    if (live) {
+      const { market } = liveFormats[live.ref];
+      const short = formatPrice(live);
+      return {
+        short, note: `Pro Monat · ${market} · Anbieterabruf`, refs: [live.ref],
+        text: `${short} bei monatlicher Abrechnung (${market}), abgerufen ${freshness.formatTime(live.checkedAt)} (Wien). Kein persönlicher Checkout-Preis.`,
+      };
+    }
     const short = value ?? (/^Auf Anfrage\b/.test(basis) ? 'Auf Anfrage' : 'Kein Listenpreis');
     const [period, market] = basis.split(' · ');
     const note = period === short ? '' : [period, /^regulär AT\/DE|^AT und DE|^AT\/DE netto|^Web-Angebot DE/.test(market ?? '') ? market : ''].filter(Boolean).join(' · ');
-    return { short, text: value ? `${value} · ${basis}` : basis, refs, note: note === short ? '' : note };
+    return { short, text: `${value ? `${value} · ${basis}` : basis}. Katalogstand: ${checked}.`, refs, note: note === short ? '' : note };
   }
 
   function valueFor(plan, field) {
@@ -123,6 +149,9 @@
         link.rel = 'noopener noreferrer';
         const item = node('li');
         item.append(link);
+        const status = sourceStatuses[id];
+        if (status?.status === 'changed') item.append(' · Seitentext geändert; Angabe beim Anbieter prüfen');
+        if (status?.status === 'unavailable') item.append(' · Automatischer Abruf nicht verfügbar');
         links.append(item);
       }
       content.append(node('h3', value.text ? 'Originalquellen' : 'Anbieterinformationen zum Kontext'), links);
@@ -131,6 +160,21 @@
     }
     dialog.showModal();
     content.scrollTop = 0;
+  }
+
+  function updatePriceCell(cell, plan) {
+    const value = getPrice(plan);
+    let button = cell.querySelector('button');
+    if (!button) {
+      button = node('button', null, 'draft-value');
+      button.type = 'button';
+      button.addEventListener('click', () => showEvidence(plan, 'price', getPrice(plan)));
+      cell.replaceChildren(button, node('span', null, 'draft-meta'));
+    }
+    button.textContent = value.short;
+    button.setAttribute('aria-label', `Preis – ${plan.name}: ${value.short}. Details und Quellen`);
+    button.nextElementSibling.textContent = value.note;
+    button.nextElementSibling.hidden = !value.note;
   }
 
   function addGroup(target, name, columns) {
@@ -191,8 +235,14 @@
         tr.dataset.field = field;
         tr.append(heading(fields[field], 'row', 'row-name'));
         for (const plan of plans) {
-          const value = valueFor(plan, field);
-          const td = node('td');
+         const td = node('td');
+         if (field === 'price') {
+           td.dataset.pricePlan = plan.id;
+           updatePriceCell(td, plan);
+           tr.append(td);
+           continue;
+         }
+         const value = valueFor(plan, field);
           if (value.short || value.refs.length) {
             const button = node('button', value.short ?? unknown, value.short ? 'draft-value' : 'draft-value draft-gap');
             button.type = 'button';
@@ -225,9 +275,9 @@
       tr.dataset.plan = plan.id;
       const name = heading(plan.name, 'row');
       name.append(node('span', plan.audience, 'draft-meta'));
-      const price = valueFor(plan, 'price');
-      const cell = node('td', price.short);
-      if (price.note) cell.append(node('span', price.note, 'draft-meta'));
+      const cell = node('td');
+      cell.dataset.pricePlan = plan.id;
+      updatePriceCell(cell, plan);
       const models = valueFor(plan, 'models');
       const pick = node('td', null, 'pick-cell');
       const label = node('label');
@@ -299,4 +349,56 @@
   $('draft-content').hidden = false;
   renderMatrix();
   renderCatalogue();
+  function displayPrices(results) {
+    const changed = new Set([...Object.keys(livePrices?.prices ?? {}), ...Object.keys(results?.prices ?? {})]);
+    livePrices = results;
+    for (const cell of document.querySelectorAll('[data-price-plan]')) {
+      if (changed.has(cell.dataset.pricePlan)) updatePriceCell(cell, byId.get(cell.dataset.pricePlan));
+    }
+  }
+
+  const priceStatus = $('abo-price-status');
+  priceStatus.textContent = 'Öffentliche Abo-Preise werden abgerufen · übrige Preise: redaktioneller Stand.';
+  freshness.watch('abo-preise', 15,
+    (result) => result?.prices && Object.entries(result.prices).some(validOffer),
+    (result) => {
+      const entries = Object.entries(result.prices).filter(validOffer);
+      displayPrices({ prices: Object.fromEntries(entries) });
+      const counts = Object.values(liveFormats).map(({ prefix, market }) => {
+        const n = entries.filter(([id]) => id.startsWith(prefix)).length;
+        return n ? `${n} ${prefix === 'google-' ? 'Google' : 'Claude'} (${market})` : null;
+      }).filter(Boolean);
+      priceStatus.textContent = `Anbieterabruf: ${counts.join(' · ')} · übrige Preise: redaktioneller Stand.`;
+    },
+    () => {
+      displayPrices(null);
+      priceStatus.textContent = 'Kein aktueller Preisabruf verfügbar · alle Preise: redaktioneller Stand.';
+    });
+
+  const sourceSummary = $('abo-source-summary');
+  const sourceList = $('abo-source-list');
+  sourceSummary.textContent = 'Anbieterseiten werden auf Änderungen geprüft …';
+  freshness.watch('abo-quellen', 360,
+    (result) => result?.sources && Object.keys(result.sources).some((id) => Object.hasOwn(sources, id)),
+    ({ sources: statuses }) => {
+      sourceStatuses = Object.fromEntries(Object.entries(statuses).filter(([id]) => Object.hasOwn(sources, id)));
+      const entries = Object.entries(sourceStatuses);
+      const changes = entries.filter(([, entry]) => entry.status === 'changed').length;
+      const missing = entries.filter(([, entry]) => entry.status === 'unavailable').length;
+      sourceSummary.textContent = `Anbieterseiten: ${changes} mit Änderungen · ${entries.length - missing} von ${entries.length} abrufbar`;
+      const descriptions = { baseline: 'Erster Vergleichsstand', same: 'Seitentext unverändert seit', changed: 'Seitentext geändert gegenüber', unavailable: 'Nicht automatisch abrufbar' };
+      sourceList.replaceChildren(...entries.map(([id, entry]) => {
+        const item = node('li');
+        const link = node('a', sources[id].label);
+        link.href = sources[id].url;
+        const compared = entry.status === 'same' || entry.status === 'changed';
+        item.append(link, ` · ${descriptions[entry.status]}${compared ? ` ${freshness.formatTime(entry.since)}` : ''}${entry.checkedAt ? ` · Abruf ${freshness.formatTime(entry.checkedAt)}` : ''}`);
+        return item;
+      }));
+    },
+    () => {
+      sourceStatuses = {};
+      sourceSummary.textContent = 'Änderungsprüfung der Anbieterseiten nicht verfügbar';
+      sourceList.replaceChildren();
+    }, 40_000);
 })();
