@@ -1,12 +1,14 @@
 # LLMwatcher
 
-Vergleichsportal für KI-Sprachmodelle – **Webseite und Android-App** aus denselben Daten. Führt die großen, laufend gepflegten Vergleichsportale zusammen und stellt **Cloud-Modelle und lokal betreibbare (offene) Modelle** nebeneinander: Benchmarks, Preise, Kontext, Speicherbedarf und geschätztes Tempo auf gängiger Hardware.
+Vergleichsportal für KI-Sprachmodelle – **Webseite und Android-App** aus denselben Daten. Führt die großen, laufend gepflegten Vergleichsportale zusammen und stellt **Cloud-Modelle und frei herunterladbare, lokal betreibbare Modelle** nebeneinander: Benchmarks, Preise, Kontext, Speicherbedarf und geschätztes Tempo auf gängiger Hardware.
 
 Öffentliches Projekt. Die Webseite ist über GitHub Pages erreichbar, die Android-App wird als Pre-release über GitHub Releases verteilt.
 
 ## Online-Zugang
 
-**Webseite (Modellvergleich und KI-Abos):** https://msalexgh.github.io/LLMwatcher/ — GitHub Pages liefert den Zweig `main` direkt aus, wie bei den anderen Projekten. Die Design-Entwürfe liegen als `design-dashboard.html` und `design-abos.html` daneben und sind nicht der Einstieg.
+**Webseite:** https://msalexgh.github.io/LLMwatcher/ — GitHub Pages liefert den Zweig `main` direkt aus, wie bei den anderen Projekten.
+
+Seiten: **Übersicht** (`index.html`: Ranglisten, Preis gegen Qualität, Aufholen, Hardware, Neuzugänge, Modelldetails, Lokal vs. Cloud, Quellen & Methode), **Modelle** (`modelle.html`: Karten und freier Explorer mit beliebig vielen Modellen und Kennzahlen), **Rangliste** (`rangliste.html`: dichte Tabelle mit Filterleiste, Vergleich und CSV-Export) und **KI-Abos** (`abos.html`: Tarife wählen, Kriterien nebeneinander vergleichen, Kostenrechner).
 
 Die Android-App liest ihre Daten standardmäßig von `https://msalexgh.github.io/LLMwatcher/data/watcher.json`, also aus derselben Datei wie die Webseite. Der in der App eingebaute Stand dient offline und als Rückfall. Layout- und Bedienänderungen der App brauchen weiterhin eine neue APK; über die Daten ändern sich nur Inhalte.
 
@@ -16,11 +18,9 @@ Die folgenden Aufrufe sind nur für die lokale Entwicklung im ausgecheckten Proj
 
 | Aufgabe | Aufruf |
 |---|---|
-| Modelldaten neu abrufen und prüfen | `Aktualisieren.cmd` (ruft die Modellquellen ab, schreibt `web\data\watcher.json` und `watcher.js` sowie das App-Asset, startet die Datenprüfung; veröffentlicht nichts) |
-| Bestehende Modellübersicht lokal ansehen | `Vorschau.cmd` im Projektordner starten |
-| KI-Abos vergleichen | Auf der Webseite **KI-Abos** öffnen oder direkt `web\abos.html` aufrufen |
-| Design-Dashboard lokal ansehen | `Design-Dashboard.cmd` im Projektordner starten. Direkt als Datei geöffnet funktionieren die Entwürfe mit dem eingebauten Datenstand, aber ohne Preisabruf. |
-| Neuen Abo-Vergleich ausprobieren | Im **Design-Dashboard → KI-Abos** oder `web\design-abos.html`: alle Angebote filtern, bis zu sechs Tarife nebeneinanderstellen, Modelle oder Preis zuerst. Kurzwerte und feinere Datenschutzzeilen sind in `web\data\abo-compare.js` gepflegt; die vollständigen Tarifdaten kommen weiter aus `web\data\abos.js`. |
+| Modelldaten neu abrufen und prüfen | `Aktualisieren.cmd` (ruft die Modellquellen ab, schreibt `data\watcher.json` und `watcher.js` sowie das App-Asset, startet die Datenprüfung; veröffentlicht nichts) |
+| Webseite lokal ansehen | `Vorschau.cmd` im Projektordner starten (mit lokalem Live-Abruf der Abo-Preise) |
+| Abo-Preise einmal abrufen | `node pipeline\abo-preise.mjs` schreibt `data\abo-preise.json` |
 | Tests der Datenpipeline | `node --test "pipeline/test/*.test.mjs"` |
 | App prüfen und bauen | `Pruefen-und-Bauen.cmd` (Analyse → Tests → ARM64-APK nach `Ergebnisse\`) |
 | Bildschirmfotos der App | Umgebungsvariable `VORSCHAU_DIR` auf einen privaten Ordner setzen, dann `build-android.ps1 -Mode Test -FlutterArgs test/render_screens_test.dart` |
@@ -32,7 +32,7 @@ Voraussetzung für Pipeline und Vorschau ist nur Node.js (keine Pakete). Rohdate
 | Quelle | Liefert | Zugang |
 |---|---|---|
 | Artificial Analysis | Intelligence Index, Fachindizes, (mit Schlüssel) Tempo | über die OpenRouter-Modelldaten; direkte API nur mit eigenem kostenlosen Schlüssel |
-| OpenRouter | Preise (bei offenen Modellen der günstigste Anbieter), Kontext, Fähigkeiten, „offene Gewichte“, Design-Arena-Werte | öffentliche API |
+| OpenRouter | Preise (bei offenen Modellen der günstigste Anbieter), Kontext, Fähigkeiten, frei herunterladbar (Open Weights), Design-Arena-Werte | öffentliche API |
 | LMArena | Menschliche Blindabstimmung (Text, 9 Kategorien, Wertung mit Stilkontrolle wie die Webseite) | öffentlicher Datensatz bei Hugging Face |
 | Epoch AI | Capabilities Index, GPQA, SWE-bench Verified, HLE, Terminal-Bench u. a. | CC BY 4.0, ZIP-Download |
 | Design Arena | Design-/Frontend-Qualität | über OpenRouter |
@@ -47,10 +47,13 @@ Die offizielle API (`/api/v2/language/models/free`) liefert zusätzlich die geme
 ## Aufbau
 
 ```
-pipeline\    Datenabruf, Zusammenführung, Tests (Node, ohne Pakete)
-  sources\   ein Abrufer je Quelle
-  merge.mjs  Namenszuordnung, Watcher-Index, Lokal-Schätzung
-web\         Webseite (reines HTML/CSS/JS), Daten in web\data\
+index.html, modelle.html, rangliste.html, abos.html   Webseite (reines HTML/CSS/JS)
+css\ js\    Aussehen und Programme der Webseite
+data\       watcher.json/.js (Modelle), abos.js, abo-compare.js, abo-kriterien.js (KI-Abos), abo-preise.json (täglich)
+pipeline\   Datenabruf, Zusammenführung, Tests (Node, ohne Pakete)
+  sources\  ein Abrufer je Quelle
+  merge.mjs Namenszuordnung, Watcher-Index, Lokal-Schätzung
+.github\workflows\daten.yml   täglicher Datenabruf
 app-src\     Android-App (Flutter), liest dieselbe watcher.json (assets\watcher.json)
 docs\        Datenmodell (docs\DATENMODELL.md)
 Ergebnisse\  APK, Bildschirmfotos, Build-Protokolle (nicht im Git)
@@ -67,13 +70,13 @@ Auf der Web-Übersicht trennt **Rangliste nach Qualität** den Anwendungsbereich
 
 ## Aktualisierung: Modelle und KI-Abos
 
-- **Modelle:** Die Android-App holt beim Start bzw. Fortsetzen den Datenstand der Webseite (`data/watcher.json` über GitHub Pages), wenn ihr lokaler Stand älter als sechs Stunden ist. Das ist kein neuer Abruf bei den Benchmarkportalen, sondern der zuletzt veröffentlichte Stand der Webseite. Eine eigene Adresse lässt sich unter Einstellungen eintragen. Der tägliche Quellenabruf um **04:17 UTC** ist in `docs\daten-workflow.yml` vorbereitet, aber auf GitHub **nicht aktiv**; bis dahin gilt der Stand, der zuletzt mit `Aktualisieren.cmd` erzeugt und veröffentlicht wurde (zuletzt 11.12.2026). Für die Aktivierung braucht GitHub die Berechtigung für Workflow-Dateien.
-- **KI-Abos:** Eigener, auch offline lesbarer Datensatz in `web\data\abos.js`; nicht Bestandteil von `Aktualisieren.cmd`, `watcher.json` oder der Android-App. Die Tabelle hat zwei Ansichten: **Tarife** und **Datenschutz & Europa**. Anbieter, Nutzung und Merkliste filtern beide Ansichten; der Tarifname öffnet die vollständigen Angaben mit öffentlichen Belegen pro Feld. `checkedAt` erst nach Prüfung des gesamten Katalogs ändern und fehlende Angaben ausdrücklich offenlassen. Nach 30 Tagen warnt die Seite; sie zeigt keine Live-Preise.
+- **Modelle:** `.github/workflows/daten.yml` holt täglich um **04:17 UTC** alle Quellen, prüft das Ergebnis (`pipeline/pruefen.mjs`), führt die Tests aus und legt `data/watcher.json`, `data/watcher.js` und `data/abo-preise.json` auf `main` ab. Die Webseite zeigt den neuen Stand danach über GitHub Pages. Die Android-App holt beim Start bzw. Fortsetzen diesen Stand, wenn ihr lokaler Stand älter als sechs Stunden ist. Eine eigene Adresse lässt sich unter Einstellungen eintragen.
+- **KI-Abos, Preise:** Google AI Plus/Pro/Ultra (österreichische Anbieterseite) und Claude Pro/Max/Ultra werden täglich automatisch gelesen (`pipeline/abo-preise.mjs`). Alle übrigen Preise, Limits und Datenschutzangaben sind redaktionell gepflegt (`data/abos.js`, `data/abo-compare.js`, `data/abo-kriterien.js`), jeweils mit Quelle und Datum; Microsoft-, OpenAI- und Langdock-Preise lassen sich nicht zuverlässig automatisch lesen. Langdock und Microsoft 365 Copilot stammen aus einer eigenen Kriterientabelle mit Stand 21.12.2026.
 
-Im **Design-Dashboard** lädt die lokale HTTP-Vorschau beim Öffnen und bei sichtbarer Seite regelmäßig nach:
+Die lokale Vorschau (`Vorschau.cmd`) kann zusätzlich Folgendes direkt bei den Anbietern nachladen:
 
 - **API-Preise (5 Minuten):** OpenRouter-Katalogpreise in USD pro Million Eingabe-/Ausgabetoken. Nur exakte OpenRouter-Modellvarianten aus dem vorhandenen Benchmark-Datensatz; keine Suche nach dem günstigsten einzelnen API-Anbieter. Bei Ausfall greift die Ansicht auf den klar datierten Preisstand zurück. Benchmarks und Modellprofile behalten ihr eigenes Datum.
 - **Abo-Preise (15 Minuten):** Google AI Plus, Pro, Ultra 5× und 20× laut österreichischer Anbieterseite; Claude Pro, Max und Ultra laut deutschsprachiger Anbieterpreisseite in USD. Nur klar zugeordnete Monatslistenpreise, keine persönlichen Checkout-, App-Store- oder Firmenvertragspreise. Ohne eindeutige Zuordnung bleibt der redaktionelle Preis mit Originalquelle verfügbar.
 - **Produktinfos (6 Stunden):** Ausgewählte öffentliche Preis-, Modell-, Verbrauchs- und Datenschutzseiten auf geänderten Seitentext prüfen. Der erste Abruf setzt den Vergleichsstand, nicht den Katalogstand. Hinweise ersetzen keine fachliche Prüfung der Preise, Limits oder Vertragsbedingungen. Gespeichert werden nur Fingerabdrücke und Zeitpunkte unter `%LOCALAPPDATA%\LLMwatcher\abo-quellen-v1.json` (bzw. in `LLMWATCHER_STATE`).
 
-Diese Abrufe laufen auf Anfrage über den Vorschau-Server; kein dauerhaft laufender Dienst und kein Ersatz für den ausstehenden GitHub-Benchmark-Job.
+Diese Abrufe laufen auf Anfrage über den Vorschau-Server; kein dauerhaft laufender Dienst. Die öffentliche Seite nutzt dafür die täglich erzeugte Datei `data/abo-preise.json`.

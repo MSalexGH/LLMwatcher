@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
@@ -55,31 +55,51 @@ test('Tarifangaben verweisen feldweise auf Quellen; unbekannte Werte bleiben exp
   }
 });
 
-test('Lokale Abo-Ansicht verlinkt den Katalog und lädt ihn vor dem Renderer', () => {
-  const main = readFileSync(new URL('index.html', web), 'utf8');
+test('Abo-Seite lädt Katalog, Vergleichsdaten und Kriterien vor dem Renderer', () => {
   const page = readFileSync(new URL('abos.html', web), 'utf8');
-  assert.match(main, /abos\.html/);
-  assert.match(page, /href="index\.html"/);
-  assert.match(page, /src="data\/abos\.js"[\s\S]+src="js\/abos\.js"/);
+  const nav = readFileSync(new URL('js/chrome.js', web), 'utf8');
+  assert.match(nav, /abos\.html/);
+  assert.match(page, /src="data\/abos\.js"[\s\S]+src="data\/abo-compare\.js"[\s\S]+src="data\/abo-kriterien\.js"[\s\S]+src="js\/lib\.js"[\s\S]+src="js\/abos\.js"/);
 });
 
-test('Abo-Vergleich beginnt mit einer Datentabelle statt mit Tarifkarten', () => {
-  const page = readFileSync(new URL('abos.html', web), 'utf8');
-  const css = readFileSync(new URL('css/style.css', web), 'utf8');
-  assert.match(page, /<table\b[^>]+id="abo-table"/);
-  assert.match(page, /<dialog\b[^>]+id="abo-detail"/);
-  assert.doesNotMatch(css, /(?:radial|linear)-gradient\(|backdrop-filter\s*:/);
+test('Abo-Seite ist die Hauptansicht: keine Entwurfsseiten mehr im Repository', () => {
+  for (const name of ['design-abos.html', 'design-dashboard.html', 'js/design-abos.js', 'js/design-dashboard.js']) {
+    assert.equal(existsSync(new URL(name, web)), false, name);
+  }
 });
 
-test('Abo-Entwurf bietet die vollständige Auswahl und verlinkt nur gültige Belege', () => {
-  const page = readFileSync(new URL('design-abos.html', web), 'utf8');
-  const dashboard = readFileSync(new URL('design-dashboard.html', web), 'utf8');
+test('Abo-Kriterien (Langdock, Microsoft 365 Copilot) sind vollständig und belegt', () => {
+  const ctx = { window: {} };
+  runInNewContext(readFileSync(new URL('data/abo-kriterien.js', web), 'utf8'), ctx);
+  const crit = ctx.window.LLMWATCHER_ABO_CRITERIA;
+  const planIds = new Set([...plans.map(({ id }) => id), ...crit.plans.map(({ id }) => id)]);
+  for (const id of ['ld-core', 'ld-work', 'ms-business', 'ms-enterprise']) assert.ok(planIds.has(id), id);
+  for (const [key, { label, url }] of Object.entries(crit.sources)) {
+    assert.ok(label.trim(), key);
+    assert.equal(new URL(url).protocol, 'https:', key);
+  }
+  for (const [row, cells] of Object.entries(crit.cells)) {
+    for (const [id, cell] of Object.entries(cells)) {
+      assert.ok(planIds.has(id), `${row}: ${id}`);
+      const value = typeof cell === 'string' ? cells[cell.slice(1)] : cell;
+      assert.ok(Array.isArray(value) && value[0]?.trim() && value[1]?.trim(), `${row}/${id}`);
+      for (const ref of value[2] ?? []) assert.ok(Object.hasOwn(crit.sources, ref), `${row}/${id}: ${ref}`);
+    }
+  }
+  for (const [id, pricing] of Object.entries(crit.pricing)) {
+    assert.ok(planIds.has(id), id);
+    if (pricing.tiers) {
+      assert.ok(pricing.tiers.every(([users, price], i, all) => users > 0 && price > 0 && (i === 0 || users > all[i - 1][0])), id);
+    } else {
+      assert.ok(pricing.flat > 0, id);
+    }
+  }
+});
+
+test('Abo-Katalog und Vergleichsdaten bieten die vollständige Auswahl und verlinken nur gültige Belege', () => {
   runInNewContext(readFileSync(new URL('data/abo-compare.js', web), 'utf8'), { window });
   const draft = window.LLMWATCHER_ABO_COMPARE;
   const planIds = new Set(plans.map(({ id }) => id));
-  assert.match(dashboard, /href="design-abos\.html"/);
-  assert.match(page, /id="draft-matrix"[\s\S]+id="draft-catalogue"/);
-  assert.match(page, /src="data\/abos\.js"[\s\S]+src="data\/abo-compare\.js"[\s\S]+src="js\/design-abos\.js"/);
   assert.deepEqual(new Set(Object.keys(draft.plans)), planIds);
   for (const plan of plans) {
     const [models, limits] = draft.plans[plan.id];
