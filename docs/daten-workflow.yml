@@ -44,7 +44,7 @@ jobs:
       - name: Auf dem Zweig "daten" veröffentlichen
         run: |
           d="$(mktemp -d)"
-          cp web/data/watcher.json "$d/watcher.json"
+          cp data/watcher.json "$d/watcher.json"
           cd "$d"
           git init -q -b daten
           git config user.name "LLMwatcher Daten"
