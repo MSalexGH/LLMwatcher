@@ -6,9 +6,9 @@ Vergleichsportal für KI-Sprachmodelle – **Webseite und Android-App** aus dens
 
 ## Online-Zugang
 
-**Webseite (Dashboard mit Modellvergleich und KI-Abos):** https://msalexgh.github.io/LLMwatcher/ — die Adresse leitet auf `web/design-dashboard.html`. Sie ist erst gültig, wenn GitHub Pages für den Zweig `main` (Ordner `/`) aktiviert ist.
+**Webseite (Modellvergleich und KI-Abos):** https://msalexgh.github.io/LLMwatcher/ — GitHub Pages liefert den Zweig `main` direkt aus, wie bei den anderen Projekten. Die Design-Entwürfe liegen als `design-dashboard.html` und `design-abos.html` daneben und sind nicht der Einstieg.
 
-Die Android-App liest ihre Daten standardmäßig von `https://msalexgh.github.io/LLMwatcher/web/data/watcher.json`, also aus derselben Datei wie die Webseite. Der in der App eingebaute Stand dient offline und als Rückfall. Layout- und Bedienänderungen der App brauchen weiterhin eine neue APK; über die Daten ändern sich nur Inhalte.
+Die Android-App liest ihre Daten standardmäßig von `https://msalexgh.github.io/LLMwatcher/data/watcher.json`, also aus derselben Datei wie die Webseite. Der in der App eingebaute Stand dient offline und als Rückfall. Layout- und Bedienänderungen der App brauchen weiterhin eine neue APK; über die Daten ändern sich nur Inhalte.
 
 ## Lokale Vorschau und Entwicklung
 
@@ -67,7 +67,7 @@ Auf der Web-Übersicht trennt **Rangliste nach Qualität** den Anwendungsbereich
 
 ## Aktualisierung: Modelle und KI-Abos
 
-- **Modelle:** Die Android-App holt beim Start bzw. Fortsetzen den Datenstand der Webseite (`web/data/watcher.json` über GitHub Pages), wenn ihr lokaler Stand älter als sechs Stunden ist. Das ist kein neuer Abruf bei den Benchmarkportalen, sondern der zuletzt veröffentlichte Stand der Webseite. Eine eigene Adresse lässt sich unter Einstellungen eintragen. Der tägliche Quellenabruf um **04:17 UTC** ist in `docs\daten-workflow.yml` vorbereitet, aber auf GitHub **nicht aktiv**; bis dahin gilt der Stand, der zuletzt mit `Aktualisieren.cmd` erzeugt und veröffentlicht wurde (zuletzt 11.12.2026). Für die Aktivierung braucht GitHub die Berechtigung für Workflow-Dateien.
+- **Modelle:** Die Android-App holt beim Start bzw. Fortsetzen den Datenstand der Webseite (`data/watcher.json` über GitHub Pages), wenn ihr lokaler Stand älter als sechs Stunden ist. Das ist kein neuer Abruf bei den Benchmarkportalen, sondern der zuletzt veröffentlichte Stand der Webseite. Eine eigene Adresse lässt sich unter Einstellungen eintragen. Der tägliche Quellenabruf um **04:17 UTC** ist in `docs\daten-workflow.yml` vorbereitet, aber auf GitHub **nicht aktiv**; bis dahin gilt der Stand, der zuletzt mit `Aktualisieren.cmd` erzeugt und veröffentlicht wurde (zuletzt 11.12.2026). Für die Aktivierung braucht GitHub die Berechtigung für Workflow-Dateien.
 - **KI-Abos:** Eigener, auch offline lesbarer Datensatz in `web\data\abos.js`; nicht Bestandteil von `Aktualisieren.cmd`, `watcher.json` oder der Android-App. Die Tabelle hat zwei Ansichten: **Tarife** und **Datenschutz & Europa**. Anbieter, Nutzung und Merkliste filtern beide Ansichten; der Tarifname öffnet die vollständigen Angaben mit öffentlichen Belegen pro Feld. `checkedAt` erst nach Prüfung des gesamten Katalogs ändern und fehlende Angaben ausdrücklich offenlassen. Nach 30 Tagen warnt die Seite; sie zeigt keine Live-Preise.
 
 Im **Design-Dashboard** lädt die lokale HTTP-Vorschau beim Öffnen und bei sichtbarer Seite regelmäßig nach:

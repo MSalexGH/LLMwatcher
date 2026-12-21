@@ -1,4 +1,4 @@
-// Bindet lokal; bei Codespaces stellt GitHub den privaten Browser-Zugang bereit.
+// Bindet nur lokal (127.0.0.1) und liefert ausschliesslich Web-Dateitypen aus.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
