@@ -17,7 +17,7 @@ concurrency:
 jobs:
   daten:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     env:
       AA_API_KEY: ${{ secrets.AA_API_KEY }}
     steps:
@@ -42,6 +42,14 @@ jobs:
 
       - name: Tests
         run: node --test "pipeline/test/*.test.mjs"
+
+      - name: Erzeugte Daten sichern (nur bei Fehler)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daten-fehlerlauf
+          path: data/watcher.json
+          retention-days: 7
 
       - name: Änderungen auf main ablegen
         run: |
