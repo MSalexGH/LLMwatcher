@@ -1,0 +1,56 @@
+name: Daten aktualisieren
+
+# Täglich frische Daten aus allen Quellen holen, prüfen und in data/ auf main ablegen.
+# Webseite (GitHub Pages) und Android-App lesen data/watcher.json von dort.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daten
+  cancel-in-progress: false
+
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LLMWATCHER_STATE: ${{ runner.temp }}/llmwatcher-state
+      AA_API_KEY: ${{ secrets.AA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Vorherigen Stand sichern
+        run: cp data/watcher.json "$RUNNER_TEMP/vorher.json"
+
+      - name: Modell-Daten sammeln
+        run: node pipeline/build.mjs
+
+      - name: Modell-Daten prüfen
+        run: node pipeline/pruefen.mjs --vorher "$RUNNER_TEMP/vorher.json"
+
+      - name: Abo-Preise abrufen
+        run: node pipeline/abo-preise.mjs
+
+      - name: Tests
+        run: node --test "pipeline/test/*.test.mjs"
+
+      - name: Änderungen auf main ablegen
+        run: |
+          git checkout -- app-src
+          git config user.name "LLMwatcher Daten"
+          git config user.email "MSalexGH@users.noreply.github.com"
+          git add data/watcher.json data/watcher.js data/abo-preise.json
+          if git diff --cached --quiet; then
+            echo "Keine Änderung."
+          else
+            git commit -q -m "Daten $(date -u +%F)"
+            git push origin HEAD:main
+          fi
