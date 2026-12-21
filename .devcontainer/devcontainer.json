@@ -1,0 +1,13 @@
+{
+  "name": "LLMwatcher Web Preview",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "LLMwatcher Dashboard",
+      "onAutoForward": "notify",
+      "requireLocalPort": true
+    }
+  },
+  "postStartCommand": "nohup node pipeline/vorschau.mjs web 8765 design-dashboard.html </dev/null >/tmp/llmwatcher-preview.log 2>&1 &"
+}

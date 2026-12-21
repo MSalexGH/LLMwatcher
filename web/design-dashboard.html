@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design-Dashboard – LLMwatcher</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("scoutTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      --cp-overlay: rgba(255, 255, 255, 0.8);
+      --cp-panel: rgba(255, 255, 255, 0.86);
+      --cp-panel-strong: rgba(255, 255, 255, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.55);
+      --cp-highlight: rgba(177, 31, 75, 0.12);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --cp-overlay: rgba(41, 41, 41, 0.88);
+      --cp-panel: rgba(41, 41, 41, 0.72);
+      --cp-panel-strong: rgba(41, 41, 41, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.04);
+      --cp-highlight: rgba(253, 142, 161, 0.12);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--cp-bg); color: var(--cp-text); font: 15px/1.45 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; letter-spacing: -.025em; }
+    h2 { font-size: 1.25rem; line-height: 1.25; }
+    h3 { font-size: 1rem; }
+    a { color: var(--cp-accent); text-underline-offset: .18em; }
+    button, select, input { font: inherit; color: inherit; }
+    button, select, input:not([type="checkbox"]) { background: var(--cp-surface); border: 1px solid var(--cp-border-strong); border-radius: 4px; min-height: 36px; padding: 5px 8px; }
+    button, select, summary { cursor: pointer; }
+    button:hover { background: var(--cp-surface-soft); }
+    :focus-visible { outline: 2px solid var(--cp-accent); outline-offset: 3px; }
+    .wrap { max-width: 1336px; margin: auto; padding-inline: clamp(12px, 3vw, 32px); }
+    .mast { border-bottom: 1px solid var(--cp-border); background: var(--cp-surface); }
+    .mast .wrap, .intro, .layouts, .analysis-nav, .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+    .mast .wrap { justify-content: space-between; min-height: 48px; }
+    .wordmark { color: var(--cp-text); font-size: 1.1rem; font-weight: 720; text-decoration: none; }
+    .subtle { color: var(--cp-text-soft); font-size: .88rem; }
+    .intro { padding-block: 22px 16px; justify-content: space-between; }
+    .intro p, .chart-head p { margin-top: 5px; }
+    .layouts { gap: 4px; border-bottom: 1px solid var(--cp-border); }
+    .layouts button, .analysis-nav button { border: 0; border-radius: 0; background: transparent; padding: 6px 10px; text-align: left; }
+    .layouts button[aria-pressed="true"], .analysis-nav button[aria-pressed="true"] { color: var(--cp-accent); box-shadow: inset 0 -2px var(--cp-accent); font-weight: 650; }
+    .layout-note { padding-block: 8px; }
+    .dashboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 27%); grid-template-areas: "tools tools" "chart side"; }
+    .dashboard[data-layout="b"] { grid-template-columns: minmax(210px, 21%) minmax(0, 1fr); grid-template-areas: "tools chart"; }
+    .tools, .chart, .side { min-width: 0; }
+    .tools { grid-area: tools; background: var(--cp-bg-elevated); border: 1px solid var(--cp-border); }
+    .chart { grid-area: chart; background: var(--cp-surface); padding: clamp(10px, 2vw, 22px); border: 1px solid var(--cp-border); border-top: 0; }
+    .side { grid-area: side; background: var(--cp-surface); border: 1px solid var(--cp-border); border-left: 0; border-top: 0; padding: 16px; }
+    [data-layout="b"] .side { display: none; }
+    [data-layout="b"] .chart { border-top: 1px solid var(--cp-border); border-left: 0; }
+    .analysis-nav { gap: 3px; padding: 4px 8px 0; border-bottom: 1px solid var(--cp-border); }
+    [data-layout="b"] .analysis-nav, [data-layout="b"] .filters { display: grid; }
+    [data-layout="b"] .analysis-nav { padding: 8px; }
+    [data-layout="b"] .analysis-nav button[aria-pressed="true"] { box-shadow: inset 2px 0 var(--cp-accent); background: var(--cp-accent-soft); }
+    .filters { padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+    .filters label { display: grid; gap: 2px; min-width: 0; font-size: .84rem; }
+    .filters label.check { display: flex; align-items: center; min-height: 36px; gap: 5px; }
+    .filters select, .filters input { width: 100%; max-width: 100%; }
+    .filters input[type="checkbox"] { width: auto; accent-color: var(--cp-accent); }
+    .filters input[type="number"] { width: 9ch; }
+    .filter-panel summary, .chart-method summary { display: none; font-weight: 600; }
+    .filter-panel summary { padding: 8px 12px; }
+    .sources { margin: 8px 0; font-size: .85rem; }
+    .coverage { margin: 8px 0; font-weight: 600; font-size: .88rem; }
+    .legend { font-size: .83rem; color: var(--cp-text-soft); margin: 8px 0; }
+    .symbol { font-size: 1em; margin-right: 4px; }
+    .closed-text { color: var(--cp-accent); }
+    .open-text { color: var(--cp-text); }
+    .chart-label { fill: var(--cp-text); font-size: 12px; }
+    .chart-tick { fill: var(--cp-text-soft); font-size: 11px; }
+    #plot svg { display: block; width: 100%; }
+    .gridline { stroke: var(--cp-border); }
+    .reference { stroke: var(--cp-text-soft); stroke-dasharray: 4 4; }
+    .shape { stroke-width: 1.6; }
+    .shape.closed { fill: var(--cp-accent); stroke: var(--cp-surface); }
+    .shape.open { fill: var(--cp-surface); stroke: var(--cp-text); }
+    .plot-point { cursor: pointer; outline: none; }
+    .plot-point:hover .shape, .plot-point:focus .shape, .plot-point[aria-pressed="true"] .shape { stroke: var(--cp-link); stroke-width: 3; }
+    .point-detail { border-left: 2px solid var(--cp-accent); background: var(--cp-bg-elevated); padding: 8px 10px; margin: 8px 0; overflow-wrap: anywhere; }
+    .point-detail p { margin: 3px 0; }
+    .empty { border-block: 1px solid var(--cp-border); padding: 14px 0; }
+    .rows { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .rows th, .rows td { border-bottom: 1px solid var(--cp-border); padding: 6px 8px; text-align: left; }
+    .rows thead th { background: var(--cp-surface-soft); }
+    .rows td.num, .rows th.num { text-align: right; white-space: nowrap; }
+    .rows button { border: 0; background: none; padding: 0; min-height: 28px; color: var(--cp-accent); text-align: left; text-decoration: underline; text-underline-offset: .15em; }
+    .data-table { overflow: auto; margin-block: 8px; }
+    .values { margin-top: 12px; }
+    .values summary, .references summary { font-weight: 600; padding-block: 6px; }
+    .matrix td { background: color-mix(in srgb, var(--cp-accent) var(--heat, 0%), var(--cp-surface)); }
+    .matrix tr > :first-child { position: sticky; left: 0; min-width: 8em; background: var(--cp-surface); }
+    .matrix thead tr > :first-child { background: var(--cp-surface-soft); }
+    .matrix td button { color: var(--cp-text); }
+    .matrix td[data-missing] { color: var(--cp-text-soft); }
+    .matrix td button[aria-pressed="true"], .rows th button[aria-pressed="true"] { font-weight: 720; }
+    main { padding-bottom: 24px; }
+    .references { border-top: 1px solid var(--cp-border); margin: 16px 0; }
+    .references p { max-width: 92ch; margin: 6px 0; }
+    @media (max-width: 760px) {
+      .dashboard, .dashboard[data-layout="b"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tools" "chart" "side"; }
+      [data-layout="b"] .chart { border-top: 0; border-left: 1px solid var(--cp-border); }
+      .side { border-left: 1px solid var(--cp-border); }
+      [data-layout="b"] .analysis-nav, [data-layout="b"] .filters { display: flex; }
+      .filter-panel summary { display: list-item; }
+      .filter-panel[open] summary { border-bottom: 1px solid var(--cp-border); }
+      .chart-method summary { display: list-item; margin-top: 6px; font-size: .88rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="mast"><div class="wrap">
+    <a class="wordmark" href="index.html">LLMwatcher</a>
+    <nav class="layouts" aria-label="Design-Dashboard"><span aria-current="page">Modelle &amp; Diagramme</span> · <a id="abo-draft-link" href="design-abos.html">KI-Abos</a></nav>
+    <a href="index.html">Zur Modellübersicht</a>
+  </div></header>
+  <main class="wrap">
+    <header class="intro">
+      <div><h1>Design-Dashboard</h1><p class="subtle" id="snapshot">Entwurf · Daten werden geladen …</p></div>
+    </header>
+    <div class="layouts" role="group" aria-label="Layout-Entwurf">
+      <button type="button" data-layout="a" aria-pressed="true">A · Kompakte Übersicht</button>
+      <button type="button" data-layout="b" aria-pressed="false">B · Analyseansicht</button>
+    </div>
+    <p class="layout-note subtle" id="layout-note">Diagramm und kurze Rangliste nebeneinander, Filter darüber.</p>
+    <noscript><p>JavaScript wird für die interaktiven Diagramme benötigt.</p></noscript>
+    <div id="dashboard" class="dashboard" data-layout="a" hidden>
+      <div class="tools">
+        <nav class="analysis-nav" aria-label="Diagramm auswählen">
+          <button type="button" data-view="price" aria-pressed="true">Preis &amp; Qualität</button>
+          <button type="button" data-view="eci" aria-pressed="false">Intelligenz &amp; Unsicherheit</button>
+          <button type="button" data-view="matrix" aria-pressed="false">Benchmark-Profil</button>
+          <button type="button" data-view="local" aria-pressed="false">Lokal &amp; Speicher</button>
+        </nav>
+        <details id="filter-panel" class="filter-panel" open>
+         <summary>Filter und Einstellungen</summary>
+         <div class="filters">
+          <label id="metric-label">Qualitätskennzahl <select id="metric"></select></label>
+          <label id="group-label">Modelltyp <select id="group"><option value="all">Alle</option><option value="closed">Nur Cloud</option><option value="open">Offene Gewichte</option></select></label>
+          <label>Modellentwickler <select id="org"><option value="">Alle</option></select></label>
+          <label id="mix-label">Eingabe : Ausgabe <select id="mix"><option value="3">3 : 1</option><option value="1">1 : 1</option><option value="0.3333333333333333">1 : 3</option></select></label>
+          <label id="budget-label">Preislimit (USD) <input id="budget" type="number" min="0" step="any" inputmode="decimal" placeholder="Keines"></label>
+          <label id="frontier-label" class="check"><input id="frontier" type="checkbox" checked> Preis-Leistungs-Grenze</label>
+          <label id="hw-label" hidden>Hardware <select id="hardware"></select></label>
+          <label id="quant-label" hidden>Quantisierung <select id="quant"><option value="q4">Q4</option><option value="q8">Q8</option><option value="bf16">BF16</option></select></label>
+          <label id="fits-label" class="check" hidden><input id="fits" type="checkbox"> Nur passende Modelle</label>
+          <button id="reset" type="button">Filter zurücksetzen</button>
+         </div>
+        </details>
+      </div>
+      <section class="chart" aria-labelledby="chart-title">
+        <header class="chart-head">
+          <h2 id="chart-title"></h2>
+          <details id="chart-method" class="chart-method" open>
+            <summary>Kennzahl, Quellen und Methode</summary>
+            <p class="subtle" id="how"></p>
+            <p id="sources" class="sources"></p>
+          </details>
+        </header>
+        <p id="coverage" class="coverage" role="status"></p>
+        <div class="legend" id="legend"></div>
+        <div id="plot"></div>
+        <div class="point-detail" id="detail" aria-live="polite"></div>
+        <details id="values" class="values"><summary>Diagrammwerte als Tabelle</summary><div id="values-table" class="data-table" tabindex="0" role="region" aria-label="Diagrammwerte"></div></details>
+      </section>
+      <aside class="side" aria-labelledby="side-title"><h3 id="side-title"></h3><div id="leaders"></div></aside>
+    </div>
+    <details class="references">
+      <summary>Vorlagen und noch fehlende Daten</summary>
+      <p><a href="https://artificialanalysis.ai/leaderboards/models">Artificial Analysis: Modellvergleich</a> zeigt auch gemessenes Tempo, Latenz und Zeit pro Aufgabe. Diese Werte fehlen im lokalen Datenstand; deshalb gibt es dafür hier kein Diagramm. API-Preise und Auswahl des Tokenmixes sind ein eigener Vergleich auf Basis von OpenRouter. Live-Preise und anders konfigurierte Modellvarianten auf den Quellseiten können vom Snapshot abweichen.</p>
+      <p><a href="https://epoch.ai/eci">Epoch AI: Capabilities Index</a> ist die Vorlage für die Darstellung der Unsicherheit. Das Dashboard übernimmt die gespeicherten Schätzbereiche, nicht die Grafik.</p>
+      <p><a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena-Datensatz</a>, <a href="https://swe-rebench.com/">SWE-rebench</a> und <a href="https://intelligence.ai/">Design Arena (heute Intelligence)</a> liefern unterschiedliche Aussagen. Das Benchmark-Profil stellt einzelne Werte nebeneinander, ohne sie zu verrechnen. SWE-rebench wird laut Projektseite voraussichtlich nicht weiter aktualisiert.</p>
+      <p>Voice bleibt getrennt: <a href="https://artificialanalysis.ai/speech-to-text/non-streaming">Spracherkennung</a> und <a href="https://artificialanalysis.ai/text-to-speech/models">Sprachausgabe</a>. Für beide fehlen integrierte Ranglistendaten; Eingabemodalitäten sind kein Qualitätsnachweis. Aus diesem einzelnen Snapshot werden keine Zeitverläufe abgeleitet.</p>
+    </details>
+  </main>
+  <script src="data/watcher.js"></script>
+  <script src="js/local-fit.js"></script>
+  <script src="js/design-dashboard.js"></script>
+</body>
+</html>
