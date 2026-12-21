@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../data/app_updates.dart';
+import '../data/repository.dart';
 import '../version.dart';
 import 'app_state.dart';
 import 'app_updates.dart';
@@ -81,7 +82,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }());
   }
 
-  /// Holt tagesaktuelle Daten (eigene Adresse oder privates Repository), wenn der Stand älter als 6 Stunden ist.
+  /// Holt den Datenstand der Webseite (oder die eigene Adresse), wenn der lokale Stand älter als 6 Stunden ist.
   /// Fehler bleiben still; sichtbar sind sie unter Einstellungen → Jetzt aktualisieren.
   Future<void> _datenAuffrischen() async {
     final st = AppScope.maybeOf(context);
@@ -90,14 +91,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (age < const Duration(hours: 6)) return;
     final last = st.repo.lastAttempt;
     if (last != null && DateTime.now().difference(last) < const Duration(minutes: 30)) return;
-    final url = st.settings.dataUrl.trim();
-    if (url.isNotEmpty) {
-      await st.repo.refresh(url);
-      return;
-    }
-    await widget.updates.initialize();
-    if (widget.updates.status?.connected != true || widget.updates.busy) return;
-    await st.repo.refreshPrivate(widget.updates.datenLaden);
+    final custom = st.settings.dataUrl.trim();
+    await st.repo.refresh(custom.isEmpty ? WatcherRepository.defaultDataUrl : custom);
   }
 
   void _menu(String v) {
@@ -119,11 +114,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.visibility_outlined, color: RStyle.of(context).accent),
-        const SizedBox(width: 8),
-        Flexible(child: Text(_titles[index], overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-      ]),
+      title: Text(_titles[index], overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
       actions: [
         PopupMenuButton<String>(
           tooltip: 'Menü',

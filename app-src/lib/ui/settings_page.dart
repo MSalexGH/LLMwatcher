@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/app_updates.dart';
+import '../data/repository.dart';
 import '../domain/format.dart';
 import '../version.dart';
 import 'app_state.dart';
@@ -32,7 +33,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _refresh(AppState st) async {
     st.settings.dataUrl = url.text;
     setState(() => message = null);
-    final r = url.text.trim().isEmpty ? await st.repo.refreshPrivate(widget.updates.datenLaden) : await st.repo.refresh(url.text);
+    final r = await st.repo.refresh(url.text.trim().isEmpty ? WatcherRepository.defaultDataUrl : url.text);
     if (!mounted) return;
     setState(() {
       message = r.message;
@@ -119,7 +120,7 @@ class _SettingsPageState extends State<SettingsPage> {
               decoration: const InputDecoration(
                 labelText: 'Eigene Adresse der Daten (optional)',
                 hintText: 'https://…',
-                helperText: 'Leer lassen: die Daten kommen täglich aus deinem privaten GitHub-Repository (Zugang unter „App-Updates“ einrichten).',
+                helperText: 'Leer lassen: die Daten kommen aus derselben Datei wie die LLMwatcher-Webseite.',
                 helperMaxLines: 3,
               ),
               onChanged: (v) => set.dataUrl = v,

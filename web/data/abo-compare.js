@@ -1,0 +1,182 @@
+(() => {
+  'use strict';
+  const presets = {
+    private: ['openai-plus', 'claude-pro', 'ms-home-premium', 'google-pro'],
+    business: ['openai-enterprise', 'claude-enterprise', 'ms-enterprise', 'google-enterprise-plus'],
+    agents: ['ms-copilot-chat', 'ms-business', 'ms-cowork', 'ms-autopilot'],
+  };
+  const plans = {
+    'openai-free': ['GPT‑6 Luna', 'Begrenzte Werkzeugnutzung'],
+    'openai-go': ['GPT‑6 Luna', 'Mehr Werkzeugnutzung als Free'],
+    'openai-plus': ['GPT‑6.2 Sol / GPT‑6.3 Astra je nach Modus', '5-Stunden- und Wochenlimits; Produktcredits zukaufbar'],
+    'openai-pro-100': ['GPT‑6.2 Sol / GPT‑6.3 Astra', 'Wochenlimit; separat 100 USD API-Guthaben/Monat'],
+    'openai-pro-200': ['GPT‑6.2 Sol / GPT‑6.3 Astra', 'Wochenlimit; separat 200 USD API-Guthaben/Monat'],
+    'openai-pro-500': ['GPT‑6.2 Sol / GPT‑6.3 Astra', 'Wochenlimit; separat 500 USD API-Guthaben/Monat'],
+    'openai-business-standard': ['GPT‑6.2 Sol / GPT‑6.3 Astra je nach Modus', '5-Stunden- und Wochenlimits; 20 USD API-Guthaben/Sitz/Monat'],
+    'openai-business-premium': ['GPT‑6.2 Sol / GPT‑6.3 Astra je nach Modus', 'Wochenlimit; 100 USD API-Guthaben/Sitz/Monat'],
+    'openai-enterprise': ['Abhängig von Rolle und Freischaltung', 'Vertragliche Limits und Abrechnung'],
+    'claude-free': [null, 'Begrenzte Nutzung, kein API-Guthaben'],
+    'claude-pro': ['Claude; Fable 5.2 nur mit bezahlten Nutzungscredits', 'Mind. 5× Free je 5 Std.; kein API-Guthaben'],
+    'claude-max': ['Fable 5.2, Opus / Sonnet / Haiku 5.5 je nach Kontingent', '5× Pro; separat 100 USD API-Guthaben/Monat'],
+    'claude-ultra': ['Fable 5.2, Opus / Sonnet / Haiku 5.5 je nach Kontingent', '10× Pro pro Woche; separat 200 USD API-Guthaben/Monat'],
+    'claude-team-standard': ['Fable 5.2, Opus / Sonnet / Haiku 5.5 je nach Kontingent', '1,25× Pro je Sitzung; 20 USD API-Guthaben/Sitz/Monat'],
+    'claude-team-premium': ['Fable 5.2, Opus / Sonnet / Haiku 5.5 je nach Kontingent', '6,25× Pro je Sitzung; 100 USD API-Guthaben/Sitz/Monat'],
+    'claude-enterprise': ['Fable 5.2, Opus / Sonnet / Haiku 5.5 je nach Kontingent', 'Keine Tokens inklusive; Verbrauch zu API-Preisen'],
+    'ms-home-single': ['Copilot; je Funktion unterschiedlich', 'Funktionslimits, nur für den Abo-Inhaber'],
+    'ms-home-family': ['Copilot; je Funktion unterschiedlich', 'Funktionslimits, nur für den Abo-Inhaber'],
+    'ms-home-premium': ['Copilot; je Funktion unterschiedlich', 'Funktionslimits; Cowork-Preview nicht für AT/DE'],
+    'ms-home-pro': ['Copilot; je Funktion unterschiedlich', 'Funktionslimits; Cowork-Preview nicht für AT/DE'],
+    'ms-copilot-chat': [null, 'Kein fixes Fair-Use-Limit belegt; Agenten ggf. extra'],
+    'ms-business': [null, 'M365-Arbeitskontext; Agenten ggf. mit Copilot Credits'],
+    'ms-enterprise': [null, 'M365-Arbeitskontext; Agenten ggf. mit Copilot Credits'],
+    'ms-cowork': ['GPT‑6.2, Claude 5.x, Grok 4.7 und Mistral Large 4 je Mandant', 'Aufrufe und Tools kosten Copilot Credits'],
+    'ms-autopilot': ['GPT‑6.1 Sol; GPT‑5.6 Sol als Ausweichmodell', 'Ein Agent je Nutzer; Verbrauch über Copilot Credits'],
+    'google-plus': ['Gemini Helium', '200 Flow-Credits/Monat; Gemini separat: 2× Free'],
+    'google-pro': ['Gemini Helium und Neon', '1.000 Flow-Credits/Monat; Gemini separat: 4× Free'],
+    'google-ultra-5': ['Gemini Helium, Neon und Carbon', '10.000 Flow-Credits/Monat; Gemini separat: 5× Pro'],
+    'google-ultra-20': ['Gemini Helium, Neon und Carbon', '25.000 Flow-Credits/Monat; Gemini separat: 20× Pro'],
+    'google-work-starter': ['Gemini-App; Zugriff je Edition', 'Funktionslimits je Nutzer, kein gemeinsamer Credit-Topf'],
+    'google-work-standard': ['Gemini-App; Zugriff je Edition', 'Funktionslimits je Nutzer, kein gemeinsamer Credit-Topf'],
+    'google-work-plus': ['Gemini-App; Zugriff je Edition', 'Funktionslimits je Nutzer, kein gemeinsamer Credit-Topf'],
+    'google-enterprise-standard': ['Gemini Helium, Neon und Carbon', 'Bis zu 100 / 30 / 10 App-Prompts je 5 Std.'],
+    'google-enterprise-plus': ['Gemini Helium, Neon und Carbon', 'Bis zu 100 / 30 / 10 App-Prompts je 5 Std.'],
+    'google-expanded': ['Gemini Helium, Neon und Carbon', 'Bis zu 200 / 50 / 20 App-Prompts je 5 Std.'],
+    'google-work-ultra': ['Gemini in Workspace, Flow separat', 'Höhere Quoten; fixes Flow-Kontingent nicht belegt'],
+  };
+  const field = (short, text, ...refs) => ({ short, text, refs });
+  const groups = {
+    'openai/Privat': {
+      training: 'Für neue Chats abschaltbar',
+      review: 'Möglich: Sicherheit, Support, Recht',
+      retention: 'Temporäre Chats: i. d. R. bis 30 Tage',
+      storage: 'Keine EU-only-Zusage',
+      processing: 'Keine EU-only-Zusage',
+      enterprise: 'Private Datenkontrollen',
+    },
+    'openai/Firma': {
+      training: 'Standardmäßig kein Training',
+      review: 'Begrenzter Anbieterzugriff möglich',
+      retention: 'Workspace-Regeln und Löschung prüfen',
+      storage: 'Nur wo angeboten; temporäre US-Kopien',
+      processing: 'Keine regionale Inferenz',
+      enterprise: 'Workspace- und Vertragskontrollen',
+    },
+    'anthropic/Privat': {
+      training: 'Für neue Chats abschaltbar',
+      scan: field('Missbrauchserkennung beschrieben', 'Anthropic beschreibt Classifier zur Missbrauchserkennung in seiner Mitteilung für Free, Pro und Max. Der dort beschriebene Schalter betrifft die Modellverbesserung und ist kein dokumentierter Ausschalter für Sicherheitsprüfungen.', 'aConsumerUpdate', 'aOptOut'),
+      review: 'Sicherheitsprüfung möglich',
+      proactive: field('Weitergabe zur Abwehr schweren Schadens möglich', 'Die Datenschutzerklärung für Privattarife beschreibt mögliche Weitergabe zur Abwehr schweren Schadens sowie weitere Gründe. Sie belegt keine automatische Polizeimeldung aus markierten Chats und nennt keine tarifbezogenen Meldeschwellen.', 'aDisclosure'),
+      legal: field('Bei durchsetzbaren Ersuchen möglich', 'Die Datenschutzerklärung nennt unter anderem durchsetzbare Behördenersuchen oder die Befolgung rechtlicher Pflichten als Grund für eine mögliche Weitergabe. Sie gilt nicht für Inhalte, die im Auftrag von Firmenkunden verarbeitet werden.', 'aDisclosure'),
+      storage: 'Keine EU-only-Zusage',
+      processing: 'Keine EU-only-Zusage',
+      enterprise: 'Keine Enterprise-Datenregion',
+    },
+    'anthropic/Firma': {
+      training: 'Standardmäßig kein Training',
+      review: 'Begrenzte Prüfung unter bestimmten Regeln',
+      storage: 'EU-only nicht belegt',
+      processing: 'EU-only nicht belegt; US-Option dokumentiert',
+      enterprise: 'SSO, Rollen und Ausgabensteuerung',
+    },
+    'microsoft/Privat': {
+      training: 'Kein Basismodelltraining in M365-Apps',
+      review: 'Bei freiwilligem Feedback möglich',
+      storage: 'Keine EU Data Boundary belegt',
+      processing: 'Keine EU Data Boundary belegt',
+      enterprise: 'Kein Purview für Privattarife',
+    },
+    'microsoft/Firma': {
+      scan: field('Inhaltsfilter aktiv; kein Aus-Schalter belegt', 'Microsoft beschreibt Schutzmechanismen gegen schädliche Inhalte und zum Erkennen geschützten Materials. Daraus geht kein allgemein verfügbarer Ausschalter für diese Schutzmechanismen hervor.', 'mWorkPrivacy'),
+      training: 'Kein Training der Basismodelle',
+      review: 'Kein reguläres Abuse-Review; Ausnahmen',
+      orgAccess: field('Berechtigte Firmenrollen über Purview', 'Berechtigte Rollen können gespeicherte Interaktionen im Rahmen der Firmenrichtlinien z. B. für Audit oder eDiscovery auswerten. Das ist getrennt von menschlichem Zugriff beim Anbieter.', 'mWorkPrivacy', 'mEdp'),
+      retention: 'Nach Firmenrichtlinie',
+      storage: 'Berechtigte EU/EFTA-Mandanten',
+      processing: 'EU Data Boundary mit Routing-Ausnahmen',
+      enterprise: 'M365-Berechtigungen und Governance',
+    },
+    'google/Privat': {
+      training: 'Über Gemini-Verlauf abschaltbar',
+      review: 'Auch bei ausgeschaltetem Verlauf möglich',
+      retention: 'Ohne Verlauf rund 2 Monate; Ausnahmen',
+      storage: 'Keine EU-only-Zusage',
+      processing: 'Keine EU-only-Zusage',
+      enterprise: 'Keine Workspace-Datenregion',
+    },
+    'google/Firma': {
+      training: 'Kerndienst: kein Training ohne Erlaubnis',
+      review: 'Keine Prüfung zur Modellverbesserung im Kerndienst',
+      retention: 'Verlauf: 3, 18, 36 Monate oder aus',
+      enterprise: 'Workspace-Kontrollen; Edition prüfen',
+    },
+  };
+  const exceptions = {
+    'openai-enterprise': {
+      review: 'Begrenzter autorisierter Zugriff',
+      orgAccess: field('Berechtigte Rollen: Compliance-Funktionen', 'Berechtigte Unternehmensrollen können die Compliance-Funktionen für den Workspace nutzen. Der Umfang hängt von Rollen und Konfiguration ab.', 'oEnterprise', 'oBusinessPrivacy'),
+      retention: 'Vertraglich konfigurierbar',
+      storage: 'EWR + Schweiz für berechtigte Kunden',
+      processing: 'GPU-Inferenz optional; CPU und Dienste ausgenommen',
+      enterprise: 'SSO, SCIM, Compliance API, Aufbewahrung',
+    },
+    'claude-enterprise': {
+      retention: field('Konfigurierbar; keine Nullspeicherung für Webchat und Cowork', 'Die Enterprise-Aufbewahrung ist konfigurierbar. Zero Data Retention für Claude Code muss separat für berechtigte Organisationen aktiviert werden. Sie deckt Webchat auf claude.ai und Cowork nicht ab; für Claude Code gelten Ausnahmen zur Rechtsbefolgung und Missbrauchsbekämpfung.', 'aEnterprise', 'aCodeZdr'),
+      enterprise: 'SCIM, Audit, Compliance API und eigene Schlüssel',
+    },
+    'claude-ultra': { scan: null },
+    'ms-cowork': {
+      scan: null,
+      orgAccess: field('Berechtigte Firmenrollen über Purview', 'Für Cowork sind u. a. Audit und eDiscovery dokumentiert. Das gewährt nicht pauschal jedem Admin Zugriff; Rollen und Richtlinien sind maßgeblich.', 'mPurview', 'mCowork'),
+      storage: 'DE-Mandant: DE; AT-Mandant: EU/EFTA',
+      processing: 'Modell und Routing maßgeblich',
+      enterprise: 'Purview: Audit, DLP, eDiscovery und Aufbewahrung',
+    },
+    'ms-autopilot': {
+      scan: null,
+      training: null,
+      review: null,
+      orgAccess: null,
+      retention: 'Keine eDiscovery oder Aufbewahrungsregeln',
+      storage: 'US-Preview; EU-Zusage nicht belegt',
+      processing: 'EU-Zusage nicht belegt',
+      enterprise: 'Kein reguläres Angebot in AT/DE',
+    },
+    'google-enterprise-standard': {
+      storage: 'EU für abgedeckte Daten konfigurierbar',
+      processing: 'EU nur mit Zusatz und Konfiguration',
+      enterprise: 'Enterprise Data Regions als Zusatz',
+    },
+    'google-enterprise-plus': {
+      storage: 'EU für abgedeckte Daten konfigurierbar',
+      processing: 'EU für abgedeckte Verarbeitung konfigurierbar',
+      enterprise: 'Enterprise Data Regions inklusive',
+    },
+    'google-expanded': {
+      storage: 'Gemini: wie Workspace-Grundtarif',
+      processing: 'Gemini: wie Workspace-Grundtarif',
+    },
+    'google-work-ultra': {
+      training: 'Flow und andere Zusatzdienste separat',
+      review: 'Kerndienst und Flow getrennt prüfen',
+      retention: 'Gemini-Verlauf gilt nicht pauschal für Flow',
+      storage: 'Gemini: Grundtarif; Flow nicht pauschal abgedeckt',
+      processing: 'Gemini: Grundtarif; Flow nicht pauschal abgedeckt',
+    },
+  };
+  const byProvider = {
+    microsoft: {
+      legal: field('Allgemeiner Bericht zu Behördenersuchen', 'Microsoft veröffentlicht eine allgemeine Übersicht über staatliche Ersuchen und die rechtlichen Grundlagen. Eine Copilot-spezifische Zusage zu Herausgabe oder proaktiver Meldung lässt sich daraus nicht ableiten.', 'mLegal'),
+    },
+    google: {
+      legal: field('Allgemeine Google-Regel; je Land', 'Google prüft behördliche Ersuchen nach dem anwendbaren Recht. Benachrichtigung und Ausnahmen (etwa bei einem Notfall) hängen von Dienstanbieter und Ersuchen ab. Das ist keine Aussage über proaktive Meldungen aus Gemini.', 'gLegal'),
+    },
+  };
+  const sources = {
+    aCodeZdr: { label: 'Anthropic: Zero Data Retention nur im dokumentierten Claude-Code-Umfang', url: 'https://code.claude.com/docs/en/zero-data-retention' },
+    aConsumerUpdate: { label: 'Anthropic: Verbrauchertarife und Sicherheitsmechanismen', url: 'https://www.anthropic.com/news/updates-to-our-consumer-terms' },
+    aDisclosure: { label: 'Anthropic: Datenschutzerklärung, Abschnitt 3', url: 'https://www.anthropic.com/legal/privacy#3-disclosure-of-personal-data' },
+    mLegal: { label: 'Microsoft: Government Requests for Customer Data', url: 'https://www.microsoft.com/en-us/corporate-responsibility/reports/government-requests/customer-data' },
+    gLegal: { label: 'Google: Umgang mit behördlichen Ersuchen', url: 'https://policies.google.com/terms/information-requests?hl=de' },
+  };
+  window.LLMWATCHER_ABO_COMPARE = { presets, plans, groups, exceptions, byProvider, sources };
+})();

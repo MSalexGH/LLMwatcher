@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KI-Abos im Vergleich – LLMwatcher</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="index.html" aria-label="LLMwatcher – Übersicht">
+        <span>LLMwatcher</span>
+      </a>
+      <nav class="nav" aria-label="Hauptnavigation">
+        <a href="index.html#/">Übersicht</a>
+        <a href="index.html#/modelle">Modelle</a>
+        <a href="index.html#/lokal">Lokal vs. Cloud</a>
+        <a href="index.html#/vergleich">Vergleich</a>
+        <a href="index.html#/quellen">Quellen &amp; Methode</a>
+        <a href="abos.html" aria-current="page">KI-Abos</a>
+      </nav>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Dunkelmodus" title="Hell/Dunkel">◐</button>
+    </div>
+  </header>
+
+  <main class="wrap view abos">
+    <header class="page-head">
+      <h1>KI-Abos im Vergleich</h1>
+      <p id="snapshot">Abo-Daten werden geladen …</p>
+    </header>
+    <noscript><p>Aktivieren Sie JavaScript, um den lokalen Vergleich zu öffnen.</p></noscript>
+    <div id="catalogue" hidden>
+      <div class="abo-controls">
+        <div class="seg" role="group" aria-label="Vergleichsansicht">
+          <button type="button" data-mode="tarife" aria-controls="abo-table" aria-pressed="true">Tarife</button>
+          <button type="button" data-mode="datenschutz" aria-controls="abo-table" aria-pressed="false">Datenschutz &amp; Europa</button>
+        </div>
+        <div class="form-row">
+          <label>Anbieter<select id="provider"><option value="">Alle Anbieter</option></select></label>
+          <label>Nutzung<select id="audience"><option value="">Alle Tarife</option><option value="Privat">Privat</option><option value="Firma">Firma</option></select></label>
+          <button class="btn" id="saved" type="button" aria-pressed="false">Nur gemerkte Tarife</button>
+        </div>
+      </div>
+      <div class="abo-meta">
+        <p id="status" role="status"></p>
+        <p>Vollständige Angaben und Quellen über den Tarifnamen öffnen.<span class="abo-scroll-hint"> Weitere Spalten rechts.</span></p>
+      </div>
+      <div class="tbl-wrap abo-table-wrap" id="abo-scroll" role="region" aria-label="Vergleichstabelle" tabindex="0">
+        <table class="abo-table" id="abo-table" aria-label="KI-Abo-Tarife">
+          <thead><tr id="abo-head"><th scope="col">Tarif</th></tr></thead>
+          <tbody id="abo-rows"></tbody>
+        </table>
+      </div>
+      <details class="abo-notes">
+        <summary>Hinweise zu Preisen, Credits und Datenschutz</summary>
+        <p>Preise gelten nur für den bezeichneten Markt und das angegebene Abrechnungsmodell. Ein US-Listenpreis ist kein österreichischer Endpreis. Im Abo enthaltene Nutzung, hinzukaufbare Produktcredits und separat einlösbare API-Guthaben sind nicht dasselbe. Credits unterschiedlicher Anbieter sind nicht direkt vergleichbar.</p>
+        <p><strong>Kein Training</strong> heißt nicht <strong>kein Zugriff</strong>: Support, Feedback, Missbrauchsprüfungen und Firmen-Admins sind getrennte Fälle. <strong>EU-Speicherung</strong> heißt nicht automatisch <strong>EU-Verarbeitung</strong>. Prüfen Sie beim Anbieter Vertrag, gebuchte Edition, Region, Modell und Ausnahmen, besonders bei Agenten und externen Diensten.</p>
+        <p>Die Auswahl wird, sofern der Browser es zulässt, nur in diesem Browser gespeichert. Sie ist nicht mit Ihrem Anbieter-Konto verbunden.</p>
+      </details>
+    </div>
+    <dialog id="abo-detail" class="abo-dialog" aria-labelledby="detail-title">
+      <header class="abo-dialog-head">
+        <div>
+          <h2 id="detail-title"></h2>
+          <p id="detail-meta" class="muted small"></p>
+        </div>
+        <form method="dialog"><button class="btn" type="submit" autofocus>Schließen</button></form>
+      </header>
+      <div id="detail-content" class="abo-dialog-content"></div>
+      <footer class="abo-dialog-foot"><button id="remember" class="btn" type="button" aria-pressed="false">Merken</button></footer>
+    </dialog>
+  </main>
+  <script src="data/abos.js"></script>
+  <script src="js/abos.js"></script>
+</body>
+</html>

@@ -80,10 +80,12 @@
     };
     run(Math.round(host.getBoundingClientRect().width) || 900);
     if (typeof ResizeObserver === 'function') {
-      new ResizeObserver((entries) => {
+      const observer = new ResizeObserver((entries) => {
         const w = Math.round(entries[0].contentRect.width);
         if (w > 0 && Math.abs(w - lastW) > 12) run(w);
-      }).observe(host);
+      });
+      observer.observe(host);
+      return () => observer.disconnect();
     }
   }
 
@@ -97,7 +99,7 @@
   function bars(host, rows, o = {}) {
     if (!rows.length) return empty(host);
     const max = o.max || niceMax(Math.max(...rows.map((r) => r.value)));
-    responsive(host, (W) => {
+    return responsive(host, (W) => {
       const narrow = W < 560;
       const rowH = o.rowH || (narrow ? 40 : 34);
       const labelW = narrow ? Math.round(W * 0.44) : o.labelW || 250;

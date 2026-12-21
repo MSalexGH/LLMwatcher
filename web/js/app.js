@@ -52,7 +52,7 @@
       }
     },
   };
-  const state = { hw: store.get('hw', 'gpu-24'), quant: store.get('quant', 'q4'), theme: store.get('theme', null) };
+  const state = { hw: store.get('hw', 'gpu-24'), quant: store.get('quant', 'q4') };
   if (!HW.some((h) => h.id === state.hw)) state.hw = 'gpu-24';
   const hwNow = () => HW.find((h) => h.id === state.hw) || HW[0];
 
@@ -70,17 +70,11 @@
   const typeColor = (m) => (m.open ? 'var(--open)' : 'var(--cloud)');
   const rad = (m) => m.scores.watcher;
   const rankable = (m) => m.scores.watcher != null && (m.composite.watcher ?? 0) >= 2;
+  const approximate = (m, id) => MET[id]?.group === 'composite' && (m.composite[id] ?? 0) < 2;
 
   /* Lokal-Schätzung (identisch zur App): Platzbedarf = Gewichte + Overhead; Tempo = Bandbreite / aktive Gewichte. */
   function fit(m, hw = hwNow(), quant = state.quant) {
-    const l = m.local;
-    if (!l) return null;
-    const weights = quant === 'q4' ? l.q4Gb : quant === 'q8' ? l.q8Gb : l.bf16Gb;
-    if (weights == null) return null;
-    const need = weights + LM.overheadGb;
-    const activeGb = l.activeB ? l.activeB * LM.gbPerB[quant] : weights;
-    const tps = Math.min(200, (LM.efficiency * hw.bwGbs) / Math.max(activeGb, 0.1));
-    return { need, ok: need <= hw.usableGb, tps, weights, usage: need / hw.usableGb };
+    return window.llmwatcherFit(m, hw, quant, LM);
   }
   const fits = (m, hw, q) => fit(m, hw, q)?.ok === true;
   const best = (list, key = rad) => list.reduce((b, m) => (key(m) != null && (b == null || key(m) > key(b)) ? m : b), null);
@@ -129,23 +123,63 @@
   }
 
   /* ---------- Seiten ---------- */
-  const NAV = [
-    ['#/', 'Übersicht'],
-    ['#/modelle', 'Modelle'],
-    ['#/lokal', 'Lokal vs. Cloud'],
-    ['#/vergleich', 'Vergleich'],
-    ['#/quellen', 'Quellen & Methode'],
-  ];
-
   function pageHead(eyebrow, title, text) {
     return el('div', { class: 'page-head' }, eyebrow ? el('div', { class: 'eyebrow' }, eyebrow) : null, el('h1', null, title), text ? el('p', null, text) : null);
   }
 
+  const QUALITY = {
+    overall: { label: 'Gesamt', desc: 'Breite Orientierung über mehrere Tests und Ranglisten. Kein Urteil über Preis, Datenschutz oder Audioqualität.', metrics: ['watcher'] },
+    intelligence: { label: 'Intelligenz', desc: 'Schlussfolgern, Wissen und das Lösen schwieriger Aufgaben.', metrics: ['aa_ii', 'eci', 'gpqa', 'hle', 'arc_agi2'] },
+    coding: { label: 'Coding', desc: 'Code schreiben, Softwarefehler beheben und Aufgaben im Terminal lösen.', metrics: ['watcher_coding', 'arena_coding', 'swe_verified', 'swe_rebench', 'terminal_bench', 'deepswe'] },
+    visual: { label: 'Visuell', desc: 'Bilder und Dokumente verstehen. Das ist keine Bewertung der Bild- oder Videoerzeugung.', metrics: ['arena_vision', 'arena_document', 'vpct'] },
+    text: { label: 'Text', desc: 'Schreiben, Anweisungen befolgen und Dialoge führen.', metrics: ['arena_text', 'arena_creative', 'arena_instruction', 'arena_multiturn', 'eq_elo'] },
+    voice: { label: 'Voice', desc: 'Sprache verstehen, Sprache erzeugen und Live-Gespräche führen sind unterschiedliche Fähigkeiten.', metrics: [] },
+    math: { label: 'Mathematik', desc: 'Wettbewerbsaufgaben, anspruchsvolle Mathematik und Beweise.', metrics: ['aime', 'frontiermath', 'frontiermath_t4', 'proofbench'] },
+    languages: { label: 'Sprachen', desc: 'Wie Menschen Antworten in verschiedenen Sprachen bewerten.', metrics: ['arena_german', 'arena_english', 'arena_non_english', 'arena_french', 'arena_spanish', 'arena_polish', 'arena_chinese', 'arena_russian'] },
+    agents: { label: 'Agenten & Arbeit', desc: 'Mehrstufige Aufgaben ausführen, Werkzeuge nutzen und Computer bedienen.', metrics: ['arena_agent', 'arena_agent_work', 'arena_agent_code', 'osworld2', 'gdpval'] },
+    research: { label: 'Fakten & Recherche', desc: 'Faktenfragen beantworten, im Web suchen und Recherchen zusammenfassen.', metrics: ['arena_factual', 'simpleqa', 'arena_search', 'deepresearch'] },
+    design: { label: 'Design & Web', desc: 'Erzeugte Webseiten, Oberflächen, Spiele und 3D-Entwürfe. Getrennt vom Bildverständnis.', metrics: ['design_website', 'design_uicomponent', 'design_gamedev', 'design_3d', 'arena_webdev'] },
+    domains: { label: 'Fachgebiete', desc: 'Aufgaben aus dem Berufsalltag, etwa Finanzen, Recht oder Medizin.', metrics: ['vals_index', 'aa_finance', 'aa_strategy', 'aa_legal', 'aa_health', 'aa_engineering', 'aa_economics'] },
+  };
+  const QUALITY_LABELS = { watcher: 'LLMwatcher-Gesamtwert', watcher_coding: 'LLMwatcher-Programmierwert' };
+  const QUALITY_NOTES = {
+    watcher: 'Eigener Index von 0 bis 100 aus Artificial Analysis, Text-Arena, Epoch AI und Vals AI; bei dünner Datenlage ergänzt um weitere Tests. Kein Prozentwert.',
+    watcher_coding: 'Eigener Index von 0 bis 100 aus Arena Coding, SWE-bench Verified, SWE-rebench, Terminal-Bench und DeepSWE. Kein Prozentwert.',
+    aa_ii: 'Artificial Analysis bündelt mehrere Fähigkeitstests in einem eigenen Index. Nicht mit dem LLMwatcher-Gesamtwert gleichsetzen.',
+    eci: 'Epoch AI bündelt Ergebnisse aus mehreren Fähigkeitstests in einem eigenen Index.',
+    arena_text: 'Menschen wählen im Blindvergleich die bessere Textantwort. Die Wertung berücksichtigt, dass der Antwortstil die Wahl beeinflussen kann.',
+    arena_vision: 'Menschen vergleichen Antworten auf Fragen zu Bildern. Die Wertung berücksichtigt den Einfluss des Antwortstils.',
+    arena_coding: 'Menschen wählen im Blindvergleich die bessere Antwort auf Programmierfragen. Anders als bei SWE-bench zählt nicht ein bestandener Softwaretest.',
+    arc_agi2: 'Misst, ob ein Modell neue Muster in visuellen Rätseln erkennt und anwendet.',
+    arena_creative: 'Menschliche Blindabstimmung über Antworten auf kreative Schreibaufgaben.',
+    arena_instruction: 'Menschliche Blindabstimmung über Antworten auf Aufgaben mit konkreten Anweisungen.',
+    arena_multiturn: 'Menschliche Blindabstimmung über Unterhaltungen mit mehreren Nachrichten.',
+    deepswe: 'Misst, wie viele Softwareentwicklungsaufgaben ein Modell löst.',
+    frontiermath: 'Misst, wie viele anspruchsvolle Mathematikaufgaben der Stufen 1 bis 3 ein Modell löst.',
+    design_website: 'Design Arena bewertet die erzeugten Webseiten, nicht die Fähigkeit, vorhandene Bilder zu verstehen.',
+    design_uicomponent: 'Design Arena bewertet erzeugte Oberflächenelemente.',
+    design_gamedev: 'Design Arena bewertet erzeugte Spiele.',
+    design_3d: 'Design Arena bewertet erzeugte 3D-Entwürfe.',
+  };
+  const qualityLabel = (id) => QUALITY_LABELS[id] ?? MET[id].label;
+  const qualityNote = (id) => QUALITY_NOTES[id] ?? MET[id].desc ??
+    (id.startsWith('arena_') ? `Arena sammelt menschliche Präferenzen für „${MET[id].label.replace(/^Arena /, '')}“.` :
+      `Artificial Analysis bewertet Aufgaben im Fachgebiet „${MET[id].label}“.`);
+  const voiceGap = 'Für Voice sind im aktuellen Datenstand keine vergleichbaren Qualitätswerte eingebunden.';
+  function qualityGuide() {
+    return el('details', { class: 'quality-guide' },
+      el('summary', null, 'Was bedeuten die Bereiche und Werte?'),
+      el('dl', null, Object.values(QUALITY).map(({ label, desc }) => [el('dt', null, label), el('dd', null, desc)])),
+      el('p', null, 'Jede Rangliste verwendet nur die gewählte Kennzahl. Indexpunkte, Arena-Wertungen und Prozentwerte sind nicht direkt vergleichbar. Die LLMwatcher-Indizes sind nur innerhalb eines Datenstands vergleichbar. Fehlende Werte sind keine Null. ',
+        el('a', { href: '#/quellen' }, 'Quellen & Methode')));
+  }
+
   /* Übersicht */
-  const homeState = { filter: 'all', metric: 'watcher' };
+  const homeState = { filter: 'all', area: 'overall', metric: 'watcher', guideOpen: false };
+  let stopRankChart;
   function homeView() {
     setTitle('');
-    const root = el('div', { class: 'stack' });
+    const root = el('div', { class: 'stack home' });
     const pool = M.filter(rankable);
     const bestAll = best(pool);
     const bestCloud = best(pool.filter((m) => !m.open));
@@ -156,35 +190,96 @@
 
     root.append(
       el('div', { class: 'page-head' },
-        el('div', { class: 'eyebrow' }, 'KI-Modelle im Vergleich'),
-        el('h1', null, 'Cloud oder lokal? Alle großen Vergleichsportale an einem Ort.'),
-        el('p', null, `${num(M.length)} Modelle aus ${R.sources.filter((s) => s.status === 'ok' || s.status === 'via').length} Quellen zusammengeführt – Benchmarks, Preise und Hardware-Bedarf. Stand: ${fdate(R.generatedAt)}.`)),
+        el('h1', null, 'KI-Modelle im Vergleich'),
+        el('p', null, `${num(M.length)} Modelle · ${R.sources.filter((s) => s.status === 'ok' || s.status === 'via').length} Quellen · Datenstand ${fdate(R.generatedAt)}`)),
     );
 
-    const kpi = (label, color, main, sub, extra) =>
-      el('div', { class: 'card kpi', style: { '--kpi': color } }, el('span', { class: 'lab' }, label), main, sub ? el('span', { class: 'sub' }, sub) : null, extra || null);
+    const leader = (label, model, context) =>
+      el('tr', null,
+        el('th', { scope: 'row' }, label),
+        el('td', null, model ? link(model) : '–', context ? el('small', { class: 'muted' }, context) : null),
+        el('td', { class: 'number' }, num(model ? rad(model) : null, 1)));
     root.append(
-      el('div', { class: 'grid g4' },
-        kpi('Bestes Modell', 'var(--cloud)', bestAll ? el('a', { class: 'val', href: `#/modell/${bestAll.id}` }, bestAll.name) : el('span', { class: 'val' }, '–'), bestAll ? `${bestAll.org} · ${bestAll.open ? 'offen' : 'Cloud'}` : '', bestAll ? el('span', { class: 'num' }, num(rad(bestAll), 1)) : null),
-        kpi('Bestes offenes Modell', 'var(--open)', bestOpen ? el('a', { class: 'val', href: `#/modell/${bestOpen.id}` }, bestOpen.name) : el('span', { class: 'val' }, '–'), bestOpen ? `${bestOpen.org} · ${num(gap, 0)} Punkte hinter der Cloud-Spitze` : '', bestOpen ? el('span', { class: 'num' }, num(rad(bestOpen), 1)) : null),
-        kpi(`Bestes lokal (${hwNow().name.split(' (')[0]})`, 'var(--accent)', bestLocal ? el('a', { class: 'val', href: `#/modell/${bestLocal.id}` }, bestLocal.name) : el('span', { class: 'val' }, 'Keines gefunden'), bestLocal ? `${state.quant.toUpperCase()}, ca. ${num(fit(bestLocal).tps, 0)} Tok/s · ${num(gapLocal, 0)} Punkte hinter der Spitze` : 'Mit dieser Hardware passt kein bewertetes Modell.', bestLocal ? el('span', { class: 'num' }, num(rad(bestLocal), 1)) : null),
-        kpi('Abstand offen ↔ Cloud', 'var(--warn)', el('span', { class: 'val' }, 'Index-Punkte'), 'Bestes offenes Modell gegen die Cloud-Spitze (Skala 0 bis 100)', gap == null ? null : el('span', { class: 'num' }, `−${num(gap, 0)}`)),
-      ),
+      el('table', { class: 'leader-table' },
+        el('caption', null, 'Spitzenmodelle'),
+        el('thead', null, el('tr', null,
+          el('th', { scope: 'col' }, 'Kategorie'), el('th', { scope: 'col' }, 'Modell'), el('th', { scope: 'col', class: 'number' }, 'Watcher-Index'))),
+        el('tbody', null,
+          leader('Gesamt', bestAll, bestAll ? `${bestAll.org} · ${bestAll.open ? 'offen' : 'Cloud'}` : ''),
+          leader('Offene Gewichte', bestOpen, bestOpen ? bestOpen.org : ''),
+          leader(`Lokal · ${hwNow().name.split(' (')[0]}`, bestLocal,
+            bestLocal ? `${state.quant.toUpperCase()} · ca. ${num(fit(bestLocal).tps, 0)} Tok/s` : 'Kein bewertetes Modell passt.'))),
+      (gap != null || gapLocal != null) ? el('p', { class: 'leader-note muted small' },
+        'Abstand zur Cloud-Spitze: ',
+        [gap != null ? `offen ${num(Math.abs(gap))} Punkte ${gap < 0 ? 'davor' : 'dahinter'}` : null,
+          gapLocal != null ? `lokal ${num(Math.abs(gapLocal))} Punkte ${gapLocal < 0 ? 'davor' : 'dahinter'}` : null].filter(Boolean).join(' · ')) : null,
     );
 
     /* Rangliste */
-    const rankHost = el('div', { class: 'chart' });
-    const rankCard = card('Rangliste', 'Höhere Werte sind besser. Klick auf einen Balken öffnet das Modell.', null, rankHost,
-      el('div', { class: 'legend' }, el('span', null, el('i', { class: 'sq', style: { background: 'var(--cloud)' } }), 'Cloud'), el('span', null, el('i', { class: 'sq', style: { background: 'var(--open)' } }), 'Offene Gewichte')));
+    const rankHost = el('div', { class: 'chart', id: 'rank-results' });
+    const areaNote = el('p', { class: 'quality-area-note', id: 'quality-area-note' });
+    const metricNote = el('p', { class: 'quality-metric-note', id: 'quality-metric-note' });
+    const count = el('p', { class: 'muted small', id: 'rank-coverage', role: 'status' });
+    const guide = qualityGuide();
+    guide.open = homeState.guideOpen;
+    guide.addEventListener('toggle', () => { homeState.guideOpen = guide.open; });
+    const legend = el('div', { class: 'legend' }, el('span', null, el('i', { class: 'sq', style: { background: 'var(--cloud)' } }), 'Cloud'), el('span', null, el('i', { class: 'sq', style: { background: 'var(--open)' } }), 'Offene Gewichte'));
+    const filterOptions = [
+      ['all', 'Alle', () => true],
+      ['cloud', 'Cloud', (m) => !m.open],
+      ['open', 'Offene Gewichte', (m) => m.open],
+      ['local', 'Lokal lauffähig', (m) => m.open && fits(m)],
+    ];
+    const typeFilter = seg(filterOptions, homeState.filter, (v) => {
+      homeState.filter = v;
+      [...typeFilter.children].forEach((button, i) => button.setAttribute('aria-pressed', String(v === filterOptions[i][0])));
+      drawRank();
+    });
+    typeFilter.setAttribute('aria-label', 'Modelltyp');
+    const areaPick = el('select', { 'aria-describedby': 'quality-area-note', onchange: (e) => {
+      homeState.area = e.target.value;
+      homeState.metric = QUALITY[homeState.area].metrics.find((id) => MET[id]);
+      syncRankControls();
+      drawRank();
+    } }, Object.entries(QUALITY).map(([id, { label }]) => el('option', { value: id, selected: id === homeState.area }, label)));
+    const metricPick = el('select', { 'aria-describedby': 'quality-metric-note', onchange: (e) => { homeState.metric = e.target.value; drawRank(); } });
+    const metricField = el('label', null, 'Kennzahl', metricPick);
+    const rankCard = card('Rangliste nach Qualität', 'Wählen Sie, welche Fähigkeit Sie vergleichen möchten. Die ersten 15 Modelle der Auswahl erscheinen unten.', null,
+      el('div', { class: 'form-row quality-controls' }, el('label', null, 'Bereich', areaPick), metricField),
+      areaNote, metricNote, guide, typeFilter, count, rankHost, legend);
+    function syncRankControls() {
+      const { desc, metrics } = QUALITY[homeState.area];
+      areaNote.textContent = desc;
+      const available = metrics.filter((id) => MET[id]);
+      metricPick.replaceChildren(...available.map((id) => el('option', { value: id, selected: id === homeState.metric }, qualityLabel(id))));
+      metricField.hidden = available.length === 0;
+      typeFilter.hidden = available.length === 0;
+    }
     function drawRank() {
-      const filt = {
-        all: () => true,
-        cloud: (m) => !m.open,
-        open: (m) => m.open,
-        local: (m) => m.open && fits(m),
-      }[homeState.filter];
+      stopRankChart?.();
+      stopRankChart = undefined;
+      Charts.hideTip();
       const id = homeState.metric;
-      const rows = M.filter((m) => m.scores[id] != null && filt(m) && (id !== 'watcher' || rankable(m)))
+      metricNote.hidden = !id;
+      count.hidden = !id;
+      legend.hidden = true;
+      if (!id) {
+        rankHost.replaceChildren(el('div', { class: 'quality-gap' },
+          el('p', null, homeState.area === 'voice' ? `${voiceGap} Audio-Unterstützung allein sagt nichts über die Qualität aus.` : 'Für diesen Bereich gibt es im aktuellen Datenstand keine Kennzahlen.'),
+          homeState.area === 'voice' ? el('p', null, 'Externe Vergleiche: ',
+            el('a', { href: 'https://artificialanalysis.ai/speech-to-text/non-streaming', target: '_blank', rel: 'noopener noreferrer' }, 'Spracherkennung'), ' · ',
+            el('a', { href: 'https://artificialanalysis.ai/text-to-speech/models', target: '_blank', rel: 'noopener noreferrer' }, 'Sprachausgabe'), ' (Artificial Analysis)') : null));
+        return;
+      }
+      const def = MET[id];
+      const source = SRC[def.src];
+      metricNote.replaceChildren(el('strong', null, `${qualityLabel(id)}: `), qualityNote(id), ' Quelle: ',
+        source?.url ? el('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, R.sourceLabels[def.src] ?? source.name) : R.sourceLabels[def.src] ?? 'LLMwatcher',
+        '.');
+      const candidates = M.filter(filterOptions.find(([value]) => value === homeState.filter)[2]);
+      const scored = candidates.filter((m) => Number.isFinite(m.scores[id]) && !approximate(m, id));
+      count.textContent = `${num(scored.length)} von ${num(candidates.length)} Modellen in dieser Auswahl mit Ranglistenwert.${def.group === 'composite' ? ' Mindestens zwei Teilwerte nötig.' : ''}`;
+      const rows = scored
         .sort((a, b) => b.scores[id] - a.scores[id])
         .slice(0, 15)
         .map((m) => ({
@@ -193,18 +288,18 @@
           sub: `${m.org}${m.open ? ' · offen' : ''}${m.release ? ` · ${fmon(m.release)}` : ''}`,
           value: m.scores[id],
           color: typeColor(m),
-          tip: { title: m.name, lines: [[MET[id].label, fmtMetric(id, m.scores[id])], ['Anbieter', m.org], ['Typ', m.open ? 'Offene Gewichte' : 'Cloud'], ['Veröffentlicht', fdate(m.release)]] },
+          tip: { title: m.name, lines: [[qualityLabel(id), fmtMetric(id, m.scores[id])], ['Anbieter', m.org], ['Typ', m.open ? 'Offene Gewichte' : 'Cloud'], ['Veröffentlicht', fdate(m.release)]] },
         }));
-      const maxv = Math.max(...M.map((m) => m.scores[id] ?? 0));
-      Charts.bars(rankHost, rows, { max: id === 'arena_text' || id === 'arena_coding' ? Math.ceil(maxv / 100) * 100 : undefined, fmt: (v) => fmtMetric(id, v), onClick: (r) => go(`#/modell/${r.id}`), aria: 'Rangliste der Modelle' });
+      legend.hidden = rows.length === 0;
+      if (!rows.length) {
+        rankHost.replaceChildren(el('p', { class: 'quality-gap' }, 'Für diesen Modelltyp liegen keine vergleichbaren Werte vor. Wählen Sie „Alle“ oder eine andere Kennzahl.'));
+        return;
+      }
+      const max = def.group === 'composite' || def.unit === '%' ? 100 : Math.ceil(Math.max(...metricVals(id)) / 100) * 100;
+      stopRankChart = Charts.bars(rankHost, rows, { max, fmt: (v) => fmtMetric(id, v), onClick: (r) => go(`#/modell/${r.id}`), aria: `Rangliste: ${qualityLabel(id)}` });
     }
-    const tools = el('div', { class: 'tools', style: { margin: 0 } },
-      seg([['all', 'Alle'], ['cloud', 'Cloud'], ['open', 'Offen'], ['local', 'Lokal lauffähig']], homeState.filter, (v) => { homeState.filter = v; go('#/'); }),
-      el('select', { 'aria-label': 'Kennzahl', onchange: (e) => { homeState.metric = e.target.value; drawRank(); } },
-        ['watcher', 'watcher_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified'].map((id) => el('option', { value: id, selected: id === homeState.metric }, MET[id].label))),
-    );
-    rankCard.querySelector('.card-head').append(tools);
     root.append(rankCard);
+    syncRankControls();
     drawRank();
 
     /* Intelligenz vs. Preis */
@@ -250,11 +345,15 @@
 
     /* Neu */
     const newest = [...M].filter((m) => m.release && m.scores.watcher != null).sort((a, b) => b.release.localeCompare(a.release)).slice(0, 8);
+    const newestRows = newest.map((m) => el('tr', null,
+      el('th', { scope: 'row' }, link(m), el('small', { class: 'muted' }, `${m.org} · ${m.open ? 'offen' : 'Cloud'}`)),
+      el('td', null, fdate(m.release)),
+      el('td', { class: 'number' }, num(rad(m), 1))));
     root.append(card('Neu hinzugekommen', 'Zuletzt veröffentlichte Modelle', null,
-      el('div', { class: 'grid g4' }, newest.map((m) => el('a', { class: 'card', href: `#/modell/${m.id}`, style: { color: 'inherit', boxShadow: 'none', textDecoration: 'none' } },
-        el('div', { class: 'chips', style: { marginTop: 0 } }, typeBadge(m), badge(fdate(m.release))),
-        el('h3', { style: { marginTop: '8px' } }, m.name), el('div', { class: 'muted small' }, m.org),
-        el('div', { style: { marginTop: '8px', fontSize: '20px', fontWeight: 700 } }, m.scores.watcher != null ? num(rad(m), 1) : '–'))))));
+      el('table', { class: 'leader-table', 'aria-label': 'Zuletzt veröffentlichte Modelle' },
+        el('thead', null, el('tr', null,
+          el('th', { scope: 'col' }, 'Modell'), el('th', { scope: 'col' }, 'Veröffentlicht'), el('th', { scope: 'col', class: 'number' }, 'Watcher-Index'))),
+        el('tbody', null, newestRows))));
     return root;
   }
 
@@ -573,7 +672,7 @@
     setTitle('Vergleich');
     const root = el('div', { class: 'stack' });
     const ids = (arg || '').split(',').filter((x) => byId.has(x)).slice(0, 4);
-    root.append(pageHead('Gegenüberstellung', 'Modelle vergleichen', 'Bis zu vier Modelle nebeneinander: Netzdiagramm und alle Kennzahlen.'));
+    root.append(pageHead('Gegenüberstellung', 'Modelle vergleichen', 'Bis zu vier Modelle nebeneinander: Qualitätsbereiche, Preis und technische Daten.'));
     const dl = el('datalist', { id: 'cmpList' }, M.filter((m) => m.scores.watcher != null).map((m) => el('option', { value: m.name })));
     const input = el('input', { type: 'text', list: 'cmpList', placeholder: ids.length >= 4 ? 'Maximal vier Modelle' : 'Modell hinzufügen …', 'aria-label': 'Modell hinzufügen', disabled: ids.length >= 4,
       onchange: (e) => {
@@ -612,22 +711,34 @@
     const tbl = el('table', { class: 't' });
     tbl.append(el('thead', null, el('tr', null, el('th', { class: 'l' }, 'Kennzahl'), models.map((m, i) => el('th', { style: { color: CMP_COLORS[i] } }, m.name)))));
     const tb = el('tbody');
-    const row = (label, vals, bestIdx) => tb.append(el('tr', null, el('td', { class: 'l', style: { textAlign: 'left' } }, label), vals.map((v, i) => el('td', { style: { fontWeight: i === bestIdx ? 800 : 500, color: i === bestIdx ? 'var(--accent)' : '' } }, v))));
+    const row = (label, vals, bestIdx) => tb.append(el('tr', null, el('th', { scope: 'row', class: 'l cmp-row-label' }, label), vals.map((v, i) => el('td', { style: { fontWeight: i === bestIdx ? 800 : 500, color: i === bestIdx ? 'var(--accent)' : '' } }, v))));
     const bestIndex = (vals, asc) => { const f = vals.map((v, i) => [v, i]).filter(([v]) => v != null); if (f.length < 2) return -1; return f.reduce((a, b) => ((asc ? b[0] < a[0] : b[0] > a[0]) ? b : a))[1]; };
     row('Typ', models.map((m) => (m.open ? 'Offen' : 'Cloud')), -1);
     row('Anbieter', models.map((m) => m.org), -1);
     row('Veröffentlicht', models.map((m) => fdate(m.release)), -1);
-    for (const id of ['watcher', 'watcher_coding', 'aa_ii', 'arena_text', 'arena_coding', 'eci', 'gpqa', 'hle', 'swe_verified', 'terminal_bench', 'arc_agi2', 'frontiermath']) {
-      const vals = models.map((m) => m.scores[id]);
-      if (vals.every((v) => v == null)) continue;
-      row(MET[id].label, vals.map((v) => fmtMetric(id, v)), bestIndex(vals));
+    const extraMetrics = new Set(['eci', 'gpqa', 'hle', 'arc_agi2', 'arena_coding', 'swe_verified', 'terminal_bench', 'arena_document', 'frontiermath']);
+    for (const { label, metrics } of Object.values(QUALITY)) {
+      const [primary] = metrics.filter((id) => MET[id]);
+      if (!primary) {
+        row(label, models.map(() => '–'), -1);
+        continue;
+      }
+      for (const id of metrics.filter((id) => id === primary || (MET[id] && extraMetrics.has(id)))) {
+        const vals = models.map((m) => m.scores[id]);
+        if (id !== primary && vals.every((v) => v == null)) continue;
+        const scores = vals.map((v, i) => approximate(models[i], id) ? null : v);
+        const name = id === primary ? [label, el('small', { class: 'muted' }, qualityLabel(id))] : qualityLabel(id);
+        row(name, vals.map((v, i) => `${v != null && approximate(models[i], id) ? '≈ ' : ''}${fmtMetric(id, v)}`), bestIndex(scores));
+      }
     }
     const pv = models.map((m) => m.price?.blended);
     row('Preis 3:1 (USD je 1 Mio. Token)', pv.map((v) => usd(v)), bestIndex(pv, true));
     row('Kontext', models.map((m) => fctx(m.context)), bestIndex(models.map((m) => m.context)));
     row('Speicher Q4 (GB)', models.map((m) => (m.local?.q4Gb != null ? num(m.local.q4Gb, 0) : m.open ? 'unbekannt' : 'nur Cloud')), -1);
     tbl.append(tb);
-    root.append(card('Kennzahlen', 'Der jeweils beste Wert ist hervorgehoben.', null, el('div', { class: 'tbl-wrap' }, tbl)));
+    root.append(card('Qualität im Detail', '– bedeutet: kein vergleichbarer Wert. ≈ kennzeichnet einen Index aus nur einem Teilwert. Hervorgehoben wird der beste Wert, wenn mindestens zwei reguläre Werte vorliegen.', null,
+      el('div', { class: 'tbl-wrap', role: 'region', 'aria-label': 'Vergleichstabelle', tabindex: '0' }, tbl),
+      el('p', { class: 'small muted' }, voiceGap), qualityGuide()));
     return root;
   }
 
@@ -651,7 +762,7 @@
     const comp = Object.entries(R.calibration.components).map(([k, v]) => el('tr', null, el('td', { class: 'l', style: { textAlign: 'left' } }, MET[k]?.label || k), el('td', null, num(v.n)), el('td', null, num(v.scale, 3)), el('td', null, num(v.offset, 1))));
     root.append(card('So entsteht der Watcher-Index', null, null,
       el('div', { class: 'stack' },
-          el('p', { class: 'muted', style: { margin: 0 } }, `Jedes Portal misst auf einer eigenen Skala (Elo, Prozent, Index). LLMwatcher rechnet die Werte per linearer Angleichung auf die Skala des ${MET[R.calibration.reference]?.label || 'Referenzwerts'} um (gleicher Mittelwert und gleiche Streuung auf den gemeinsamen Modellen, mindestens 12) und mittelt die verfügbaren Teilwerte aus Intelligence Index, LMArena-Elo und Epoch ECI. Hat ein Modell weniger als zwei dieser Werte, kommen GPQA, SimpleBench und SciCode (Epoch AI) dazu. Danach wird auf 0 bis 100 skaliert: 100 = bestes bewertetes Modell, 0 = unteres Ende (5. Perzentil; ${num(R.calibration.normalization.watcher.lo, 1)} bis ${num(R.calibration.normalization.watcher.hi, 1)} auf der Referenzskala). „Watcher-Coding“ nutzt LMArena Coding, SWE-bench Verified, Terminal-Bench und DeepSWE. Gibt es nur einen Teilwert, wird der Wert mit ≈ markiert und nicht in „Bestes Modell“-Auswertungen berücksichtigt. Bei mehreren Varianten (z. B. Denkaufwand „High“ und „Max“) zählt der beste gemeldete Wert. Da die Skala bei jeder Aktualisierung neu auf das beste Modell bezogen wird, sind Werte nur innerhalb eines Datenstands vergleichbar.`),
+          el('p', { class: 'muted', style: { margin: 0 } }, `Jedes Portal misst auf einer eigenen Skala (Elo, Prozent, Index). Der LLMwatcher-Gesamtwert (Watcher-Index) gleicht Intelligence Index, Text-Arena, Epoch ECI und Vals Index linear an den ${MET[R.calibration.reference]?.label || 'Referenzwert'} an (gleicher Mittelwert und gleiche Streuung bei mindestens 12 gemeinsamen Modellen). Falls danach weniger als zwei Quellen beitragen, können GPQA, SimpleBench und SciCode ergänzen. Zuerst wird je Quelle gemittelt, dann über Quellen hinweg. Der LLMwatcher-Programmierwert (Watcher-Coding) nutzt Arena Coding, SWE-bench Verified, SWE-rebench, Terminal-Bench und DeepSWE. Beide Indizes werden auf 0 bis 100 skaliert; 100 steht für das obere Ende der für die Skalierung verwendeten Modelle, 0 für das untere Ende (5. Perzentil). Ein Index aus nur einem Teilwert wird mit ≈ markiert und nicht in die Qualitätsrangliste aufgenommen. Bei mehreren Varianten (z. B. Denkaufwand „High“ und „Max“) zählt der beste gemeldete Wert. Die Skala wird bei jeder Aktualisierung neu berechnet. Deshalb sind Indexwerte nur innerhalb eines Datenstands vergleichbar.`),
         el('div', { class: 'tbl-wrap' }, el('table', { class: 't' }, el('thead', null, el('tr', null, el('th', { class: 'l' }, 'Teilwert'), el('th', null, 'gemeinsame Modelle'), el('th', null, 'Faktor'), el('th', null, 'Versatz'))), el('tbody', null, comp))),
       )));
     root.append(card('So werden lokale Werte geschätzt', null, null, el('div', { class: 'stack' },
@@ -666,6 +777,8 @@
     if (sel) sel.value = state.hw;
   }
   function render() {
+    stopRankChart?.();
+    stopRankChart = undefined;
     Charts.hideTip();
     const hash = location.hash || '#/';
     const [, page = '', arg = ''] = hash.match(/^#\/([^/]*)\/?(.*)$/) || [];
@@ -684,20 +797,16 @@
     }
     const scroll = window.scrollY;
     view.replaceChildren(node);
-    const nav = document.getElementById('nav');
-    nav.replaceChildren(...NAV.map(([h, t]) => el('a', { href: h, class: (h === '#/' ? page === '' : h.startsWith(`#/${page}`) || (page === 'modell' && h === '#/modelle')) ? 'on' : '' }, t)));
+    const active = page === 'modell' ? '#/modelle' : `#/${page}`;
+    for (const link of document.querySelectorAll('#nav a')) {
+      if (link.getAttribute('href') === active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
     window.scrollTo(0, hash === window.__lastHash ? scroll : 0);
     window.__lastHash = hash;
   }
 
   function init() {
-    const theme = state.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-    document.documentElement.dataset.theme = theme;
-    document.getElementById('themeBtn').addEventListener('click', () => {
-      const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = t;
-      store.set('theme', t);
-    });
     const sel = document.getElementById('hwSelect');
     sel.replaceChildren(...HW.map((h) => el('option', { value: h.id }, h.name)));
     sel.value = state.hw;
