@@ -216,6 +216,8 @@ export class Merger {
       let p = parts(e, COMPOSITES.watcher);
       if (new Set(p.map((x) => x.src)).size < 2) p = p.concat(parts(e, COMPOSITES.watcher_fallback));
       const c = combine(p);
+      // Ein Index aus nur einer Quelle ist nicht gegengeprüft: Belegstärke 1, also mit ≈ markiert und nicht in der Rangliste.
+      if (c && new Set(p.map((x) => x.src)).size < 2) c.n = 1;
       if (c) e.composite.watcher = c;
     }
 

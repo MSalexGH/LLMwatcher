@@ -153,6 +153,18 @@ test('Zusammenführung: Varianten werden zu einem Modell, beste Variante gewinnt
   assert.ok(m7.sources.includes('lmarena') && m7.sources.includes('epoch') && m7.sources.includes('openrouter'));
 });
 
+test('Watcher-Index: ein Modell mit nur einer Quelle bekommt Belegstärke 1 und wird nicht gerankt', () => {
+  const results = syntheticResults();
+  results[2].observations.push({ src: 'epoch', name: 'Solo Model', hints: [], org: 'Org', release: '2026-01-01', metrics: { eci: 400, gpqa: 95 } });
+  const m = new Merger();
+  m.ingest(results);
+  const { models } = m.finalize();
+  const solo = models.find((x) => x.name === 'Solo Model');
+  assert.ok(solo.scores.watcher != null);
+  assert.equal(solo.composite.watcher, 1);
+  assert.ok(models.filter((x) => x.name !== 'Solo Model').every((x) => x.composite.watcher === 3));
+});
+
 test('Watcher-Index: 0..100, monoton und beste Modelle oben', () => {
   const m = new Merger();
   m.ingest(syntheticResults());
