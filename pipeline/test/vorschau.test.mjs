@@ -18,22 +18,21 @@ async function openPreview(t, ...entry) {
   return new URL(String(output).trim().split(' ').at(-1));
 }
 
-test('Vorschau: lokaler Einstieg in die Modellseite bleibt erhalten', async (t) => {
+test('Vorschau: lokaler Einstieg in die Übersicht bleibt erhalten', async (t) => {
   const base = await openPreview(t);
   const index = await fetch(base);
   assert.equal(index.status, 200);
   assert.match(await index.text(), /js\/app\.js/);
 });
 
-test('Vorschau: Dashboard, Abo-Entwurf und Assets sind per HTTP erreichbar', async (t) => {
-  const base = await openPreview(t, 'design-dashboard.html');
-  const dashboard = await fetch(base);
-  assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), /href="design-abos\.html"/);
-  const abos = await fetch(new URL('design-abos.html', base));
-  assert.equal(abos.status, 200);
-  assert.match(await abos.text(), /id="draft-matrix"/);
-  const js = await fetch(new URL('js/design-abos.js', base), { method: 'HEAD' });
+test('Vorschau: alle Hauptseiten, Assets und Live-Endpunkte sind per HTTP erreichbar', async (t) => {
+  const base = await openPreview(t);
+  for (const page of ['modelle.html', 'rangliste.html', 'abos.html']) {
+    const res = await fetch(new URL(page, base));
+    assert.equal(res.status, 200, page);
+    assert.match(await res.text(), /js\/chrome\.js/, page);
+  }
+  const js = await fetch(new URL('js/abos.js', base), { method: 'HEAD' });
   assert.equal(js.status, 200);
   assert.match(js.headers.get('content-type'), /javascript/);
   assert.equal(await js.text(), '');

@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "generatedAt": "2026-12-21T19:53:51.707Z",
+ "prices": {
+  "google-plus": {
+   "amount": 4.99,
+   "currency": "EUR",
+   "ref": "gAt",
+   "checkedAt": "2026-12-21T19:53:51.705Z"
+  },
+  "google-pro": {
+   "amount": 21.99,
+   "currency": "EUR",
+   "ref": "gAt",
+   "checkedAt": "2026-12-21T19:53:51.705Z"
+  },
+  "google-ultra-5": {
+   "amount": 99.99,
+   "currency": "EUR",
+   "ref": "gAt",
+   "checkedAt": "2026-12-21T19:53:51.705Z"
+  },
+  "google-ultra-20": {
+   "amount": 219.99,
+   "currency": "EUR",
+   "ref": "gAt",
+   "checkedAt": "2026-12-21T19:53:51.705Z"
+  },
+  "claude-pro": {
+   "amount": 20,
+   "currency": "USD",
+   "ref": "aPrice",
+   "checkedAt": "2026-12-21T19:53:51.663Z"
+  },
+  "claude-max": {
+   "amount": 100,
+   "currency": "USD",
+   "ref": "aPrice",
+   "checkedAt": "2026-12-21T19:53:51.663Z"
+  },
+  "claude-ultra": {
+   "amount": 200,
+   "currency": "USD",
+   "ref": "aPrice",
+   "checkedAt": "2026-12-21T19:53:51.663Z"
+  }
+ }
+}

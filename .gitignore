@@ -19,3 +19,7 @@ app-src/.dart_tool/
 app-src/android/.gradle/
 app-src/android/.kotlin/
 app-src/android/local.properties
+
+# Lokale Entwurfswerkstatt (nicht veroeffentlichen)
+Design/
+Design-Dashboard.cmd
