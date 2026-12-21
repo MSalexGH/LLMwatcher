@@ -2,28 +2,30 @@
 
 Vergleichsportal für KI-Sprachmodelle – **Webseite und Android-App** aus denselben Daten. Führt die großen, laufend gepflegten Vergleichsportale zusammen und stellt **Cloud-Modelle und lokal betreibbare (offene) Modelle** nebeneinander: Benchmarks, Preise, Kontext, Speicherbedarf und geschätztes Tempo auf gängiger Hardware.
 
-Privates Projekt. Es wird nichts veröffentlicht, solange Alexander das nicht ausdrücklich freigibt.
+Öffentliches Projekt. Die Webseite ist über GitHub Pages erreichbar, die Android-App wird als Pre-release über GitHub Releases verteilt.
 
-## Schnellstart
+## Online-Zugang
+
+**Webseite (Dashboard mit Modellvergleich und KI-Abos):** https://msalexgh.github.io/LLMwatcher/ — die Adresse leitet auf `web/design-dashboard.html`. Sie ist erst gültig, wenn GitHub Pages für den Zweig `main` (Ordner `/`) aktiviert ist.
+
+Die Android-App liest ihre Daten standardmäßig von `https://msalexgh.github.io/LLMwatcher/web/data/watcher.json`, also aus derselben Datei wie die Webseite. Der in der App eingebaute Stand dient offline und als Rückfall. Layout- und Bedienänderungen der App brauchen weiterhin eine neue APK; über die Daten ändern sich nur Inhalte.
+
+## Lokale Vorschau und Entwicklung
+
+Die folgenden Aufrufe sind nur für die lokale Entwicklung im ausgecheckten Projekt gedacht.
 
 | Aufgabe | Aufruf |
 |---|---|
 | Modelldaten neu abrufen und prüfen | `Aktualisieren.cmd` (ruft die Modellquellen ab, schreibt `web\data\watcher.json` und `watcher.js` sowie das App-Asset, startet die Datenprüfung; veröffentlicht nichts) |
-| Webseite ansehen | `Vorschau.cmd` → http://127.0.0.1:8765/ (oder `web\index.html` direkt öffnen) |
+| Bestehende Modellübersicht lokal ansehen | `Vorschau.cmd` im Projektordner starten |
 | KI-Abos vergleichen | Auf der Webseite **KI-Abos** öffnen oder direkt `web\abos.html` aufrufen |
-| Design-Entwürfe ansehen | `Design-Dashboard.cmd` oder `web\design-dashboard.html` öffnen. Zwei Layouts, dieselben interaktiven Diagramme. Entwurf, nicht in die Modellübersicht übernommen. |
+| Design-Dashboard lokal ansehen | `Design-Dashboard.cmd` im Projektordner starten. Direkt als Datei geöffnet funktionieren die Entwürfe mit dem eingebauten Datenstand, aber ohne Preisabruf. |
 | Neuen Abo-Vergleich ausprobieren | Im **Design-Dashboard → KI-Abos** oder `web\design-abos.html`: alle Angebote filtern, bis zu sechs Tarife nebeneinanderstellen, Modelle oder Preis zuerst. Kurzwerte und feinere Datenschutzzeilen sind in `web\data\abo-compare.js` gepflegt; die vollständigen Tarifdaten kommen weiter aus `web\data\abos.js`. |
 | Tests der Datenpipeline | `node --test "pipeline/test/*.test.mjs"` |
 | App prüfen und bauen | `Pruefen-und-Bauen.cmd` (Analyse → Tests → ARM64-APK nach `Ergebnisse\`) |
 | Bildschirmfotos der App | Umgebungsvariable `VORSCHAU_DIR` auf einen privaten Ordner setzen, dann `build-android.ps1 -Mode Test -FlutterArgs test/render_screens_test.dart` |
 
 Voraussetzung für Pipeline und Vorschau ist nur Node.js (keine Pakete). Rohdaten-Zwischenspeicher und Geheimnisse liegen **außerhalb** des Projekts unter `%LOCALAPPDATA%\LLMwatcher`. Flutter, JDK und Android-SDK liegen wie bei den anderen Apps unter `%LOCALAPPDATA%\AndroidAppTools`.
-
-### Private Web-Vorschau auf GitHub
-
-Im privaten Repository auf dem Branch `feature/abo-vergleich-entwurf`: **Code → Codespaces → Create codespace on feature/abo-vergleich-entwurf**. Danach im Tab **Ports** `LLMwatcher Dashboard` (Port `8765`, Sichtbarkeit **Private**) im Browser öffnen. Die URL führt zum Design-Dashboard mit beiden Modellansichten und dem neuen Abo-Direktvergleich. Keine Zugangsdaten im Projekt eintragen und den Port nicht auf **Public** ändern.
-
-Die Vorschau ist nur erreichbar, solange der Codespace läuft und Sie beim zugehörigen GitHub-Konto angemeldet sind. Nach Gebrauch anhalten; GitHub rechnet Laufzeit und Speicher auf das enthaltene Kontingent an, darüber können Kosten entstehen. GitHub Pages bleibt deaktiviert: Eine private Pages-Website erfordert eine Organisation mit GitHub Enterprise Cloud.
 
 ## Quellen
 
@@ -65,5 +67,13 @@ Auf der Web-Übersicht trennt **Rangliste nach Qualität** den Anwendungsbereich
 
 ## Aktualisierung: Modelle und KI-Abos
 
-- **Modelle:** Die Android-App kann beim Start bzw. Fortsetzen vorhandene Daten aus dem privaten GitHub-Datenzweig `daten` abrufen (bei einem lokalen Stand älter als sechs Stunden und eingerichtetem Zugriff). Das ist kein neuer Abruf bei den Benchmarkportalen. Der tägliche Quellenabruf um **04:17 UTC** ist in `docs\daten-workflow.yml` vorbereitet, aber auf GitHub **nicht aktiv**. Am 21.12.2026 waren keine Actions-Workflows registriert; der GitHub-Snapshot enthielt Daten vom 11.12.2026. Für die Aktivierung muss der Workflow mit Schreibberechtigung für Workflow-Dateien auf den Standardzweig. Erst ein erfolgreicher Lauf mit neuem Datenstand bestätigt die Aktivierung.
+- **Modelle:** Die Android-App holt beim Start bzw. Fortsetzen den Datenstand der Webseite (`web/data/watcher.json` über GitHub Pages), wenn ihr lokaler Stand älter als sechs Stunden ist. Das ist kein neuer Abruf bei den Benchmarkportalen, sondern der zuletzt veröffentlichte Stand der Webseite. Eine eigene Adresse lässt sich unter Einstellungen eintragen. Der tägliche Quellenabruf um **04:17 UTC** ist in `docs\daten-workflow.yml` vorbereitet, aber auf GitHub **nicht aktiv**; bis dahin gilt der Stand, der zuletzt mit `Aktualisieren.cmd` erzeugt und veröffentlicht wurde (zuletzt 11.12.2026). Für die Aktivierung braucht GitHub die Berechtigung für Workflow-Dateien.
 - **KI-Abos:** Eigener, auch offline lesbarer Datensatz in `web\data\abos.js`; nicht Bestandteil von `Aktualisieren.cmd`, `watcher.json` oder der Android-App. Die Tabelle hat zwei Ansichten: **Tarife** und **Datenschutz & Europa**. Anbieter, Nutzung und Merkliste filtern beide Ansichten; der Tarifname öffnet die vollständigen Angaben mit öffentlichen Belegen pro Feld. `checkedAt` erst nach Prüfung des gesamten Katalogs ändern und fehlende Angaben ausdrücklich offenlassen. Nach 30 Tagen warnt die Seite; sie zeigt keine Live-Preise.
+
+Im **Design-Dashboard** lädt die lokale HTTP-Vorschau beim Öffnen und bei sichtbarer Seite regelmäßig nach:
+
+- **API-Preise (5 Minuten):** OpenRouter-Katalogpreise in USD pro Million Eingabe-/Ausgabetoken. Nur exakte OpenRouter-Modellvarianten aus dem vorhandenen Benchmark-Datensatz; keine Suche nach dem günstigsten einzelnen API-Anbieter. Bei Ausfall greift die Ansicht auf den klar datierten Preisstand zurück. Benchmarks und Modellprofile behalten ihr eigenes Datum.
+- **Abo-Preise (15 Minuten):** Google AI Plus, Pro, Ultra 5× und 20× laut österreichischer Anbieterseite; Claude Pro, Max und Ultra laut deutschsprachiger Anbieterpreisseite in USD. Nur klar zugeordnete Monatslistenpreise, keine persönlichen Checkout-, App-Store- oder Firmenvertragspreise. Ohne eindeutige Zuordnung bleibt der redaktionelle Preis mit Originalquelle verfügbar.
+- **Produktinfos (6 Stunden):** Ausgewählte öffentliche Preis-, Modell-, Verbrauchs- und Datenschutzseiten auf geänderten Seitentext prüfen. Der erste Abruf setzt den Vergleichsstand, nicht den Katalogstand. Hinweise ersetzen keine fachliche Prüfung der Preise, Limits oder Vertragsbedingungen. Gespeichert werden nur Fingerabdrücke und Zeitpunkte unter `%LOCALAPPDATA%\LLMwatcher\abo-quellen-v1.json` (bzw. in `LLMWATCHER_STATE`).
+
+Diese Abrufe laufen auf Anfrage über den Vorschau-Server; kein dauerhaft laufender Dienst und kein Ersatz für den ausstehenden GitHub-Benchmark-Job.

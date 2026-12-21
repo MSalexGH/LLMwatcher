@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:llmwatcher/data/repository.dart';
 import 'package:llmwatcher/data/settings.dart';
 import 'package:llmwatcher/ui/info_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -134,22 +137,28 @@ void main() {
     expect(neu.hardwareId, 'mac-128');
   });
 
-  testWidgets('Aktualisieren ohne Adresse: sofortige, verständliche Rückmeldung', (t) async {
+  testWidgets('Aktualisieren ohne Adresse: nutzt die öffentliche Adresse der Webseite, eigene Adresse nur mit https', (t) async {
     handyFenster(t); await ladeSchriften(t);
-    await t.pumpWidget(baueApp(await zustand(t)));
+    final abgerufen = <Uri>[];
+    final client = MockClient((request) async {
+      abgerufen.add(request.url);
+      return http.Response('', 503);
+    });
+    await t.pumpWidget(baueApp(await zustand(t, client: client)));
     await t.pumpAndSettle();
     await menue(t, 'Einstellungen');
     await t.scrollUntilVisible(find.byKey(const ValueKey('data-refresh')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const ValueKey('data-refresh')));
     await t.pumpAndSettle();
-    expect(
-      find.text('Bitte zuerst unter „App-Updates“ den GitHub-Zugang einrichten oder eine Adresse für die Daten eintragen.'),
-      findsOneWidget,
-    );
+    expect(abgerufen, isNotEmpty);
+    expect(abgerufen.toSet(), {Uri.parse(WatcherRepository.defaultDataUrl)});
+    final vorher = abgerufen.length;
+    expect(find.text('Der Server antwortet mit Fehler 503.'), findsOneWidget);
     await t.enterText(find.byKey(const ValueKey('data-url')), 'http://example.org/watcher.json');
     await t.tap(find.byKey(const ValueKey('data-refresh')));
     await t.pumpAndSettle();
     expect(find.text('Nur Adressen mit https:// sind erlaubt.'), findsOneWidget);
+    expect(abgerufen, hasLength(vorher));
     SharedPreferences.setMockInitialValues({});
   });
 
