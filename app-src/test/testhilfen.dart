@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:llmwatcher/data/app_updates.dart';
 import 'package:llmwatcher/data/watcher_data.dart';
@@ -49,16 +50,16 @@ class KeineUpdates implements UpdateBridge {
   Future<String> data() => Future.error(const FormatException('Nicht verbunden'));
 }
 
-Future<AppState> baueState({Map<String, Object> prefs = const {}}) async {
+Future<AppState> baueState({Map<String, Object> prefs = const {}, http.Client? client}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final settings = await Settings.load();
-  final repo = WatcherRepository(parser: (x) async => WatcherData.fromJson(jsonDecode(x)), assetLoader: () async => assetText(), supportDir: () async => Directory.systemTemp.createTempSync('llmwatcher_test'));
+  final repo = WatcherRepository(client: client, parser: (x) async => WatcherData.fromJson(jsonDecode(x)), assetLoader: () async => assetText(), supportDir: () async => Directory.systemTemp.createTempSync('llmwatcher_test'));
   await repo.load();
   return AppState(repo: repo, settings: settings);
 }
 
 /// Zustand im echten (nicht gefälschten) Zeitablauf aufbauen: Dateizugriffe laufen sonst im Test nie zu Ende.
-Future<AppState> zustand(WidgetTester t, {Map<String, Object> prefs = const {}}) async => (await t.runAsync(() => baueState(prefs: prefs)))!;
+Future<AppState> zustand(WidgetTester t, {Map<String, Object> prefs = const {}, http.Client? client}) async => (await t.runAsync(() => baueState(prefs: prefs, client: client)))!;
 
 Widget baueApp(AppState state) => WatcherApp(state: state, updates: AppUpdateController(bridge: KeineUpdates()));
 
