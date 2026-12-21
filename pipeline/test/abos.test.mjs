@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const window = {};
-const web = new URL('../../web/', import.meta.url);
+const web = new URL('../../', import.meta.url);
 runInNewContext(readFileSync(new URL('data/abos.js', web), 'utf8'), { window });
 const { schema, checkedAt, sources, providers, plans } = window.LLMWATCHER_ABOS;
 

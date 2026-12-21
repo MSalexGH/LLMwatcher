@@ -32,7 +32,7 @@ class WatcherRepository extends ChangeNotifier {
   Future<WatcherData> _parseAsync(String text) => (parser ?? (x) => compute(_parse, x))(text);
 
   /// Öffentliche Adresse des Datenstands, identisch mit der Datei der Webseite (GitHub Pages).
-  static const defaultDataUrl = 'https://msalexgh.github.io/LLMwatcher/web/data/watcher.json';
+  static const defaultDataUrl = 'https://msalexgh.github.io/LLMwatcher/data/watcher.json';
 
   static const maxBytes = 8 * 1024 * 1024;
   static const timeout = Duration(seconds: 15);

@@ -51,7 +51,7 @@ test('Claude: Monatsabo ohne Jahresrabatt, API-Preis oder falsch zugeordneten Pl
 
 test('Öffentliche Abo-Quellen entsprechen den im Katalog belegten URLs', async () => {
   const window = {};
-  vm.runInNewContext(await readFile(new URL('../../web/data/abos.js', import.meta.url), 'utf8'), { window });
+  vm.runInNewContext(await readFile(new URL('../../data/abos.js', import.meta.url), 'utf8'), { window });
   for (const [id, url] of Object.entries(aboSources)) {
     const source = new URL(window.LLMWATCHER_ABOS.sources[id].url);
     source.hash = '';

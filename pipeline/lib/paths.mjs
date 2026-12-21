@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const WEB_DATA = path.join(ROOT, 'web', 'data');
+export const WEB_DATA = path.join(ROOT, 'data');
 export const APP_ASSET = path.join(ROOT, 'app-src', 'assets', 'watcher.json');
 
 // Rohdaten-Cache und Geheimnisse liegen bewusst ausserhalb des (synchronisierten) Projektordners.

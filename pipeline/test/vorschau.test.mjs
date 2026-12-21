@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
 const server = fileURLToPath(new URL('../vorschau.mjs', import.meta.url));
-const web = fileURLToPath(new URL('../../web/', import.meta.url));
+const web = fileURLToPath(new URL('../../', import.meta.url));
 
 async function openPreview(t, ...entry) {
   const child = spawn(process.execPath, [server, web, '0', ...entry]);
