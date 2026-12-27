@@ -4,6 +4,12 @@ Vergleichsportal für KI-Sprachmodelle – **Webseite und Android-App** aus dens
 
 Öffentliches Projekt. Die Webseite ist über GitHub Pages erreichbar, die Android-App wird als Pre-release über GitHub Releases verteilt.
 
+## Vorschau
+
+![Vorschau: Übersicht, Modelle, Vergleich, Lokal](docs/vorschau.png)
+
+Am PC gezeichnet, kein Handy-Screenshot.
+
 ## Online-Zugang
 
 **Webseite:** https://msalexgh.github.io/LLMwatcher/ — GitHub Pages liefert den Zweig `main` direkt aus, wie bei den anderen Projekten.
