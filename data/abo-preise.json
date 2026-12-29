@@ -1,48 +1,48 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T13:03:17.251Z",
+ "generatedAt": "2026-12-29T12:29:25.967Z",
  "prices": {
   "google-plus": {
    "amount": 4.99,
    "currency": "EUR",
    "ref": "gAt",
-   "checkedAt": "2026-12-28T13:03:17.219Z"
+   "checkedAt": "2026-12-29T12:29:25.229Z"
   },
   "google-pro": {
    "amount": 21.99,
    "currency": "EUR",
    "ref": "gAt",
-   "checkedAt": "2026-12-28T13:03:17.219Z"
+   "checkedAt": "2026-12-29T12:29:25.229Z"
   },
   "google-ultra-5": {
    "amount": 99.99,
    "currency": "EUR",
    "ref": "gAt",
-   "checkedAt": "2026-12-28T13:03:17.219Z"
+   "checkedAt": "2026-12-29T12:29:25.229Z"
   },
   "google-ultra-20": {
    "amount": 219.99,
    "currency": "EUR",
    "ref": "gAt",
-   "checkedAt": "2026-12-28T13:03:17.219Z"
+   "checkedAt": "2026-12-29T12:29:25.229Z"
   },
   "claude-pro": {
    "amount": 20,
    "currency": "USD",
    "ref": "aPrice",
-   "checkedAt": "2026-12-28T13:03:17.247Z"
+   "checkedAt": "2026-12-29T12:29:25.964Z"
   },
   "claude-max": {
    "amount": 100,
    "currency": "USD",
    "ref": "aPrice",
-   "checkedAt": "2026-12-28T13:03:17.247Z"
+   "checkedAt": "2026-12-29T12:29:25.964Z"
   },
   "claude-ultra": {
    "amount": 200,
    "currency": "USD",
    "ref": "aPrice",
-   "checkedAt": "2026-12-28T13:03:17.247Z"
+   "checkedAt": "2026-12-29T12:29:25.964Z"
   }
  }
 }
